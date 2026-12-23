@@ -61,7 +61,7 @@ verification when it is:
 | Resolves to | When | Refusal |
 |---|---|---|
 | `routed-unknown` | pinned to a router (`Auto`, `Ultimate`, `Adaptive`, …), or declared routed | `RoutedFamilyError` |
-| `unknown` | no pin; a pin the table does not know; a label contradicting its pin | `UnknownFamilyError` |
+| `unknown` | no pin; a pin the table does not know; a label contradicting its pin; an overseer's family the table does not have | `UnknownFamilyError` |
 | same family | both sides share a family (case and whitespace ignored) | `SameFamilyError` |
 | orchestrator's | verifier shares the overseer family | `OverseerFamilyError` |
 
@@ -74,6 +74,11 @@ unrecognised string is `unknown`, not a new family.
 `quorum.py --check HARNESS TARGET` calls the same rule as `dispatch` (v0.1's CLI kept an older
 copy and allowed pairs dispatch refused). `TARGET` is a harness name or a family; `--overseer`
 sets the orchestrator family.
+
+**The overseer's family must be one the table can produce as well (v0.4).** Up to v0.3 any other word
+switched that gate off, and nothing said so: with a typo, `claude` for `anthropic`, or `kimi` for `k3`, a lane
+of the overseer's own lab was allowed. Now every verification under such a word is refused, and the
+message lists the families. No word switches the gate off.
 
 **Fail closed is deliberate.** An unknown model id is never defaulted to a family. The shipped
 `kimi` lane has no pin, so it now works as a producer but cannot sit on either side of a
@@ -99,19 +104,23 @@ of it, 2.1.3 say, would count with it. An id with anything but a separator right
   Kimi. The same holds of `overseer`. With only the words to give, ask twice, once with each.
 - A lane that pins SWE-2.1 may be labelled `k3` or `swe`. It resolves `k3` either way.
 
-New in the table with it: Gemini Helium, whose id has no version (`gemini`), and Amazon's Ergo, which is
-one family with Nova (`nova`).
+New in the table with it: Gemini Helium, whose id has no version (`gemini`), and Amazon's Ergo with a version
+after its name (`ergo-1.0`), which is one family with Nova (`nova`).
 
 **A name prefix cannot establish lineage**, so the leading name is necessary but not sufficient:
 - **Joint or derived models are refused.** If any other part of the id names a different
   lab, the id is unknown: `mistral-nemotron`, `llama-3.1-nemotron-…`,
-  `deepseek-r1-distill-qwen-…`. Since v0.4 a name counts anywhere in the id: in its path
-  (`kimi-code/swe-2`), beside a digit or a sign (`gpt-5-1qwen`), and inside a longer word
-  (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual` has `ling` in it.
+  `deepseek-r1-distill-qwen-…`. Since v0.4 the name of a model line counts anywhere in the id: in its
+  path (`kimi-code/swe-2`), beside a digit or a sign (`gpt-5-1qwen`), and inside a longer word
+  (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual` has `ling` in it, and the host
+  SambaNova has `nova`. Give the id without its host there.
+- **A firm's name counts only as a whole part of the path**, as in the next point. Elsewhere it is as often
+  the host's (`google-vertex/claude-…`), so `kimi-k3-openai` is taken for Kimi's alone.
 - **An id with a character outside ASCII is unknown** (v0.4): it may hide a name or a number.
 - **The vendor must agree.** A known vendor serving another lab's model line (say
-  `nvidia/<qwen fine-tune>`) is unknown. Cognition is one since v0.4.
-- **`stealth` anywhere in the vendor path is unknown.** The lab is undisclosed.
+  `nvidia/<qwen fine-tune>`) is unknown. Since v0.4 Cognition is one, and `moonshot/`, `zai/`, `xai/`, `z.ai/` and
+  `~google/` are read as the firms they name.
+- **`stealth` as a part of the vendor path is refused.** The lab is undisclosed.
 - **Solar is unknown.** Its releases have been built on other labs' bases.
 - **Only vouched-for lineages get an entry.** Anything else stays unknown until someone who
   can vouch for its lineage adds it.

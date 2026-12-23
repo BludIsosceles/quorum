@@ -102,6 +102,48 @@ def explicit_overseer_is_used(root):
     o = setup(root); o.overseer = "stubb"
     refuses(OverseerFamilyError, lambda: o.dispatch("m", "x", "b", verifies="w"), "Op(overseer=stubb)")
 
+def an_overseers_family_must_be_known(root):
+    """Up to v0.3 a word that the table does not have matched no verifier, and the gate was off."""
+    R = ROSTER; R["self"] = stub("self", OVERSEER_FAMILY, "claude-opus-5-6"); R["moon"] = stub("moon", "k3", "kimi-code/k3")
+    for lane, words in (("self", ("anthropc", "claude", "claude-opus-5-6", "Claude Opus 5.6", "", " ", None, "nobody", "unknown", "routed-unknown", "anthrop\u0456c")),
+                        ("moon", ("kimi", "moonshotai", "Kimi K3", "kimi-code/k3")), ("agy", ("google", "gemma")), ("qoder", ("alibaba", "kimi"))):
+        for word in words:
+            for work in (R["devin"], "openai"):
+                refuses(UnknownFamilyError, lambda: vet(R[lane], work, overseer=word), f"{lane} under the overseer {word!r}")
+            try: vet(R[lane], "openai", overseer=word)
+            except UnknownFamilyError as e: said = str(e)
+            assert f"the overseer's family is given as {word!r}, which" in said and "Give one of: anthropic, deepseek, " in said and ", k3, " in said and UNKNOWN not in said.split("Give one of")[1], said
+    refuses(UnknownFamilyError, lambda: vet(R["qoder"], R["qoder"], overseer="kimi"), "an overseer nobody knows, and one family")     # and no lane is suggested, which might be the overseer's
+    for word in ("anthropic", " Anthropic ", "k3", "K3 "): vet(R["qoder"], R["devin"], overseer=word)
+    MODEL_FAMILIES.extend([("odd-", UNKNOWN), ("any-", ROUTED)])               # a table may say so of a line, and it is still no lab
+    for word in (UNKNOWN, ROUTED): refuses(UnknownFamilyError, lambda: vet(R["qoder"], R["devin"], overseer=word), f"an overseer of family {word}")
+    refuses(OverseerFamilyError, lambda: vet(R["moon"], "openai", overseer="K3 "), "Kimi under Kimi")
+    o = setup(root); o.overseer = "kimi"
+    refuses(UnknownFamilyError, lambda: o.dispatch("m", "x", "b", verifies="w"), "Op(overseer=kimi)")
+    o.dispatch("w2", "x", "a", min_bytes=1); assert pathlib.Path(o.jobs["w2"]["output"]).read_text().startswith("stub-dispatch-ok"), "work that checks nothing is still done"
+    for word, code in (("kimi", 1), ("k3", 0)):
+        r = subprocess.run([sys.executable, str(QDIR / "quorum.py"), "--check", "qoder", "gemini", "--overseer", word], capture_output=True, text=True)
+        assert r.returncode == code and ("REFUSED [UnknownFamilyError]" in r.stdout and "given as 'kimi'" in r.stdout if code else "ALLOWED" in r.stdout), (word, r.returncode, r.stdout, r.stderr)
+
+def every_line_of_the_table_is_a_name_too(root):
+    """A line that the table resolves and that nothing would see in another lab's id lets that id check its own kin."""
+    left = [p for p, _ in MODEL_FAMILIES]
+    for m in ("qwen3-8b", "kimi-k2.6", "k3", "glm-5.3", "deepseek-v4", "minimax-m2", "gemini-4-neon", "gemini-helium", "gemma-4", "diffusiongemma-1", "swe-2.1", "swe-2", "claude-opus-5-6", "opus",
+              "sonnet", "haiku", "fable", "gpt-oss-120b", "gpt-6-astra", "codex", "grok-4.7", "llama-4", "muse-1", "nemotron-3", "mistral-3", "mercury-2", "seed-2", "doubao-2", "nova-pro", "ergo-1.0", "hy4",
+              "hy3-pro", "hunyuan-t1", "laguna-1", "ling-3", "mimo-2"):
+        pat, fam = next((p, f) for p, f in MODEL_FAMILIES if re.match(p, m)); left = [p for p in left if p != pat]
+        labs = {fam, *quorum.also(m)}; other = "gpt-5" if fam != "openai" else "qwen3"
+        assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
+        for joint in (f"{other}-{m}", f"{other}-max{m}", f"{other}-1{m}", f"{m}/{other}", f"somehost/my-{m}/{other}"):
+            f, why = quorum.classify(joint); assert f == UNKNOWN and "two lineages" in why and any(l in why for l in labs), (joint, f, why)
+    assert not left, f"no id here for {left}"
+
+def a_firms_name_counts_as_a_part_of_the_path_alone(root):
+    for m, fam in (("google-vertex/claude-opus-5-6", "anthropic"), ("amazon-bedrock/claude-opus-5-6", "anthropic"), ("azure/openai/gpt-5", "openai"), ("nvidia-nim/gpt-oss-120b", "openai"), ("xai/grok-4.7", "grok"),
+                   ("kimi-k3-openai", "k3")):                                # the README says that the last is left open
+        assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
+    f, why = quorum.classify("sambanova/deepseek-v4-pro"); assert f == UNKNOWN and "nova" in why, (f, why)
+
 def routed_alias_refused_as_verifier(root):
     o = setup(root)
     refuses(RoutedFamilyError, lambda: o.dispatch("m", "x", "qoder-ultimate", verifies="w"),
@@ -224,6 +266,13 @@ def a_lab_named_anywhere_is_seen(root):
                    ("kimi-code/k3", "k3"), ("kimi-code/swe-2.1", "k3"), ("swe-host/kimi-code/swe-2.1", "k3"), ("somehost/gpt-5", "openai"), ("deepseek-ai/deepseek-v4", "deepseek"), ("google/diffusiongemma-26b", "gemini"), ("k30-host/gpt-5", "openai")):
         assert quorum.model_family(m) == fam, (m, quorum.classify(m))
 
+def two_pins_that_only_fold_alike_are_two(root):
+    for a, b in (("qwen3-\u00df", "qwen3-ss"), ("\u017fwe-2.1", "swe-2.1")):
+        for pins in ((a, b), (b, a)):
+            r = resolve(Harness("x", quorum.classify(b)[0], ["x", "-m", pins[0], "-m", pins[1]], True, True, "free")); assert r.family == UNKNOWN and "several models" in r.why, (pins, r)
+        r = resolve(Harness("x", quorum.classify(b)[0], ["x", "-m", a, "-m", a], True, True, "free")); assert r.family == UNKNOWN and "outside ASCII" in r.why, (a, r)
+    r = resolve(Harness("x", "qwen", ["x", "-m", "Qwen3_8b", "-m", "qwen3-8b"], True, True, "free")); assert r.family == "qwen", r      # capitals and "_" are no other model
+
 def an_id_outside_ascii_is_unknown(root):
     for m in ("swe-2.1\u03b2", "swe-\uff12.\uff11", "swe-\u0662.\u0661-max", "gpt-5-\u0431", "qwen3\u20118b", "c\u043egnition/swe-2.1", "\uff47pt-5",
               "gpt-5-qwen\u00df", "gpt-5-qwen\ufb01", "swe-2.1-\u00dfqwen", "\u017fwe-2.1", "\u212a3", "swe-2\u00a01", "swe-2.1\u00a0", "c\u043egnition/auto"):
@@ -232,9 +281,12 @@ def an_id_outside_ascii_is_unknown(root):
 def cognition_is_a_vendor_that_must_agree(root):
     for m in ("cognition/qwen3-72b", "cognition/gpt-6-astra", "Cognition/kimi-k3:free"):
         f, why = quorum.classify(m); assert f == UNKNOWN and "vendor path cognition is swe" in why, (m, f, why)
-    for m, says in (("z.ai/qwen3-8b", "vendor path z-ai is glm"), ("X.AI/gpt-5", "vendor path x-ai is grok"), ("somehost/z.ai/kimi-k3", "vendor path somehost/z-ai is glm")):
+    for m, says in (("z.ai/qwen3-8b", "vendor path z-ai is glm"), ("X.AI/gpt-5", "vendor path x-ai is grok"), ("somehost/z.ai/kimi-k3", "vendor path somehost/z-ai is glm"),
+                    ("moonshot/swe-2-max", "vendor path moonshot is k3"), ("zai/qwen3-8b", "vendor path zai is glm"), ("xai/gpt-5", "vendor path xai is grok"), ("xai-org/qwen3-8b", "vendor path xai-org is grok"),
+                    ("~google/claude-opus-latest", "vendor path google is gemini"), ("~x.ai/qwen3-8b", "vendor path x-ai is grok")):
         f, why = quorum.classify(m); assert f == UNKNOWN and says in why, (m, f, why)
-    assert quorum.classify("z.ai/glm-5.3") == ("glm", "pinned") == quorum.classify("z_ai/glm-5.3")
+    assert quorum.classify("z.ai/glm-5.3") == ("glm", "pinned") == quorum.classify("z_ai/glm-5.3") == quorum.classify("zai/glm-5.3")
+    assert [quorum.model_family(m) for m in ("moonshot/kimi-k3", "xai/grok-4.7", "xai-org/grok-2", "~google/gemini-helium-latest", "~moonshotai/kimi-latest")] == ["k3", "grok", "grok", "gemini", "k3"]
     for m, fam in (("cognition/swe-2.1", "k3"), ("cognition/swe-2-1-max:free", "k3"), ("cognition/swe-2", "swe"), ("Cognition/SWE-1.7", "swe")):
         assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
     f, why = quorum.classify("openai/swe-2.1"); assert f == UNKNOWN and "vendor path openai is openai; the model line is k3" in why, (f, why)
@@ -242,6 +294,8 @@ def cognition_is_a_vendor_that_must_agree(root):
 def helium_and_ergo_check_no_kin(root):
     for n, fam, m in (("he", "gemini", "google/gemini-helium"), ("ne", "gemini", "google/gemini-4-neon"), ("gem", "gemini", "google/gemma-4-31b-it"), ("ergo", "nova", "amazon/ergo-1.0"), ("nova", "nova", "amazon/nova-pro-v1")):
         ROSTER[n] = stub(n, fam, m)
+    for m in ("gemini-helium.20261218", "gemini-helium.1", "gemini-heliumx", "ergo-1.0.max", "ergo-1.0x", "ergo-pro", "ergo", "amazon/ergo-lite-v1"):
+        assert quorum.classify(m)[0] == UNKNOWN, (m, quorum.classify(m))
     for a, b in (("he", "ne"), ("he", "gem"), ("ergo", "nova")):
         refuses(SameFamilyError, lambda: vet(ROSTER[a], ROSTER[b]), f"{a} verifying {b}"); refuses(SameFamilyError, lambda: vet(ROSTER[b], ROSTER[a]), f"{b} verifying {a}")
     for a, b in (("he", "qoder"), ("ergo", "qoder"), ("he", "ergo")):
@@ -271,6 +325,7 @@ def swe_2_1_checks_neither_of_its_labs(root):
     used = next(l for l in o.summary().splitlines() if "families used" in l)
     assert o.jobs["s"]["family"] == "k3" and o.jobs["s"]["also"] == ["swe"] and o.jobs["v"]["also"] == [], o.jobs["s"]
     assert used.strip() == "families used: worker=['k3 and swe', 'stuba', 'swe']", used
+    o.jobs["w"]["also"] = ["swe"]; refuses(RecordMismatchError, lambda: o.dispatch("v4", "x", "b", verifies="w"), "a second lab in the record of a lane that has one")
     del o.jobs["w"]["also"]; assert "'stuba'" in o.summary()             # a job recorded before v0.4 has no such entry
     for wrong in ([], ["k3"], ["swe", "qwen"], None): refuses(RecordMismatchError, lambda: o.dispatch("v3", "x", "a", verifies="s") if o.jobs["s"].update(also=wrong) is None else 0, f"a record whose second lab is {wrong}")
     assert "'k3'" in o.summary()                                         # and one of None is summed up as none
@@ -551,6 +606,7 @@ for n, f in [
     ("family compare ignores case/space",           same_family_ignores_case_and_space),
     ("overseer family refused [Overseer]",          overseer_family_refused),
     ("explicit Op overseer is the one enforced",    explicit_overseer_is_used),
+    ("an overseer's family must be known [Unknown]", an_overseers_family_must_be_known),
     ("routed alias refused as verifier [Routed]",   routed_alias_refused_as_verifier),
     ("routed alias refused as PRODUCER [Routed]",   routed_alias_refused_as_producer),
     ("relabelled routed lane still routed",         relabelled_routed_lane_still_routed),
@@ -567,6 +623,9 @@ for n, f in [
     ("joint and derived ids are unknown",           derived_and_joint_ids_are_unknown),
     ("SWE-2.1 counts with two labs",                swe_2_1_counts_with_two_labs),
     ("a lab named anywhere is seen",               a_lab_named_anywhere_is_seen),
+    ("every line of the table is a name too",       every_line_of_the_table_is_a_name_too),
+    ("a firm's name counts in the path alone",      a_firms_name_counts_as_a_part_of_the_path_alone),
+    ("two pins that only fold alike are two",       two_pins_that_only_fold_alike_are_two),
     ("an id outside ASCII is unknown",              an_id_outside_ascii_is_unknown),
     ("cognition is a vendor that must agree",       cognition_is_a_vendor_that_must_agree),
     ("Helium and Ergo check none of their kin",     helium_and_ergo_check_no_kin),

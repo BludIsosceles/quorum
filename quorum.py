@@ -184,7 +184,7 @@ LINEAGE_TOKENS = {
     "muse": "meta", "nemotron": "nemotron", "mistral": "mistral", "mixtral": "mistral",
     "mercury": "inception", "seed": "seed", "doubao": "seed", "nova": "nova", "solar": "solar",
     "hunyuan": "hunyuan", "laguna": "laguna", "ling": "ling", "mimo": "mimo", "phi": "microsoft",
-    "ergo": "nova",
+    "ergo": "nova", r"hy\d": "hunyuan",
     "swe": "swe",
 }
 
@@ -198,6 +198,7 @@ VENDOR_FAMILIES = {
     "bytedance-seed": "seed", "bytedance": "seed", "amazon": "nova", "tencent": "hunyuan",
     "poolside": "laguna", "inclusionai": "ling", "xiaomi": "mimo", "inception": "inception",
     "microsoft": "microsoft", "cognition": "swe",
+    "xai": "grok", "xai-org": "grok", "moonshot": "k3", "zai": "glm",      # other spellings of three above
 }
 
 
@@ -230,13 +231,14 @@ def pinned_models(argv) -> list[str]:
 
 def _split(model: str) -> tuple[list[str], str]:
     parts = norm(model).split("/")
-    return [p.replace(".", "-") for p in parts[:-1]], parts[-1]                # z.ai is z-ai
+    return [p.replace(".", "-").lstrip("~") for p in parts[:-1]], parts[-1]     # z.ai is z-ai; OpenRouter lists ~google/
 
 
 def _named(model: str) -> set[str]:
-    """The labs whose name stands anywhere in an id: in its path, beside a digit or a sign, or in
-    a longer word. That is too wide at times (multilingual has ling in it), and too wide is the
-    harmless way to be wrong. But k32 is not k3."""
+    """The labs whose model line is named anywhere in an id: in its path, beside a digit or a
+    sign, or in a longer word. That is too wide at times (multilingual has ling in it), and too
+    wide is the harmless way to be wrong. But k32 is not k3. The name of a FIRM is asked about in
+    classify(), and only as a whole part of the path: elsewhere it is as often the host's."""
     return {lab for name, lab in LINEAGE_TOKENS.items()
             if re.search(name + (r"(?!\d)" if name[-1].isdigit() else ""), norm(model))}
 
@@ -306,7 +308,7 @@ def resolve(h: "Harness") -> Resolution:
     model = pins[-1] if pins else None
     if declared == ROUTED:
         return Resolution(ROUTED, model, "declared routed")
-    if len({norm(x) for x in pins}) > 1 or any(x.startswith("<unparsed") for x in pins):
+    if len({norm(x) if x.isascii() else x for x in pins}) > 1 or any(x.startswith("<unparsed") for x in pins):
         return Resolution(UNKNOWN, model, f"argv pins several models {pins}")
     if model is None:
         return Resolution(UNKNOWN, None,
@@ -390,6 +392,11 @@ class RecordMismatchError(IndependenceError):
     """The job record and the roster disagree about what produced the work."""
 
 
+def _families() -> set[str]:
+    """Every family the table can produce."""
+    return {norm(f) for _, f in MODEL_FAMILIES} - {ROUTED, UNKNOWN}
+
+
 def _alternatives(target: Resolution, overseer: str) -> list[str]:
     return sorted(x.name for x in ROSTER.values()
                   if not resolve(x).families & {ROUTED, UNKNOWN, norm(overseer), *target.families})
@@ -411,9 +418,8 @@ def vet(verifier: Harness, target: Harness | str, overseer: str = OVERSEER_FAMIL
         # string ("made-up-family", a typo) is not an established family, and v0.2's
         # first cut allowed it (gpt-5.6-luna cross-family read, 2026-10-09).
         f = norm(target)
-        known = {norm(x) for _, x in MODEL_FAMILIES}
-        t = Resolution(f if f in known | {ROUTED} else UNKNOWN, None,
-                       "given" if f in known | {ROUTED} else
+        t = Resolution(f if f in _families() | {ROUTED} else UNKNOWN, None,
+                       "given" if f in _families() | {ROUTED} else
                        f"family {target!r} is not one MODEL_FAMILIES can produce")
     if ROUTED in (v.family, t.family):
         side = "verifier" if v.family == ROUTED else "target"
@@ -426,6 +432,13 @@ def vet(verifier: Harness, target: Harness | str, overseer: str = OVERSEER_FAMIL
         raise UnknownFamilyError(
             f"{verifier.name} (family={v.family}) verifying family={t.family}: independence cannot "
             f"be established — {why}. Pin a model the family table recognises.")
+    # The overseer's family is given as a word too. Up to v0.3 one that the table does not have, a
+    # typo or "kimi" for k3, matched no verifier: the last rule here was off, and nothing said so.
+    if norm(overseer) not in _families():
+        raise UnknownFamilyError(
+            f"the overseer's family is given as {overseer!r}, which is not one MODEL_FAMILIES can produce, "
+            f"so {verifier.name} cannot be shown independent of the overseer. "
+            f"Give one of: {', '.join(sorted(_families()))}.")
     if shared := v.families & t.families:
         both = "" if v.family == t.family else f" (both count with {', '.join(sorted(shared))})"
         raise SameFamilyError(

@@ -62,7 +62,7 @@ verification when it is:
 |---|---|---|
 | `routed-unknown` | pinned to a router (`Auto`, `Ultimate`, `Adaptive`, …), or declared routed | `RoutedFamilyError` |
 | `unknown` | no pin; a pin the table does not know; a label contradicting its pin | `UnknownFamilyError` |
-| same family | both sides resolve equal (case and whitespace ignored) | `SameFamilyError` |
+| same family | both sides share a family (case and whitespace ignored) | `SameFamilyError` |
 | orchestrator's | verifier shares the overseer family | `OverseerFamilyError` |
 
 All five are `IndependenceError`s. When verifying, the producing job's harness is **re-resolved
@@ -85,13 +85,20 @@ and so shared blind spots. Under that rule Gemma resolves `gemini`, Llama and Mu
 more pairs; splitting one lab in two would let it check itself. So when in doubt, the table
 merges or refuses, never splits.
 
-**SWE-2.1 counts as Kimi's family (v0.4).** Cognition trained it from Kimi K3, by its own account, so it
-resolves `k3`: it may check GPT, Gemini, Qwen or GLM, and never Kimi, nor Kimi it. **Up to v0.3 it had
-Cognition's family, and quorum passed it as an independent check on its own base.** The rule is for 2.1
-alone, since the next SWE may have another base. **What that leaves open:** every other SWE version still
-resolves `swe`, SWE-1.7 and SWE-2 among them, though Cognition names Kimi as their base too. quorum allows
-a pairing of either with Kimi; do not lean on one. *Upgrading:* a lane that pins SWE-2.1 must be labelled
-`k3`; one still labelled `swe` is refused.
+**SWE-2.1 counts with two labs (v0.4).** Cognition trained it from Kimi K3, by its own account. So its
+family is Kimi's, `k3`, and `vet()` still counts it with Cognition's other SWE models: it may check GPT,
+Gemini, Qwen or GLM, and never Kimi or another SWE, nor they it. **Up to v0.3 quorum passed it as an
+independent check on its own base.** The rule is for 2.1 alone, since the next SWE may have another base; a patch
+of it, 2.1.3 say, would count with it.
+- **What that leaves open,** as an exception to "never splits": every other SWE version is `swe` alone,
+  SWE-1.7 and SWE-2 among them, though Cognition names Kimi as their base too. quorum allows a pairing of
+  either with Kimi; do not lean on one.
+- **`classify()` gives one family,** so ask `vet()`, not whether two families differ. And when the work is
+  SWE-2.1's, give `vet()` or `--check` the lane: the bare word `k3` cannot say that it is Cognition's too.
+- A lane that pins SWE-2.1 may be labelled `k3` or `swe`. It resolves `k3` either way.
+
+New in the table with it: Gemini Helium, whose id has no version (`gemini`), and Amazon's Ergo, which is
+one family with Nova (`nova`).
 
 **A name prefix cannot establish lineage**, so the leading name is necessary but not sufficient:
 - **Joint or derived models are refused.** If any other token in the id names a different

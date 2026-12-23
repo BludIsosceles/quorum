@@ -14,7 +14,7 @@ cross-family read, 2026-10-08). v3: every refusal asserts the exact rule that
 fired; each attack from that read is a test; ROSTER and the family table are
 deep-restored; no test dispatches a real agent CLI.
 """
-import copy, os, pathlib, subprocess, sys, tempfile, shutil, time, dataclasses
+import copy, os, pathlib, re, subprocess, sys, tempfile, shutil, time, dataclasses
 QDIR = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(QDIR))
 import quorum
@@ -29,7 +29,7 @@ def check(name, fn):
     saved_tab, saved_rec = list(MODEL_FAMILIES), copy.deepcopy(PROBE_RECIPES)
     saved_alias = set(quorum.ROUTED_ALIASES)
     saved_more = copy.deepcopy((quorum.LINEAGE_TOKENS, quorum.VENDOR_FAMILIES,
-                                quorum.UNRESOLVABLE, quorum.UNRESOLVABLE_VENDORS))
+                                quorum.UNRESOLVABLE, quorum.UNRESOLVABLE_VENDORS, quorum.ALSO))
     try:
         fn(); print(f"  PASS  {name}")
     except AssertionError as e:
@@ -42,7 +42,7 @@ def check(name, fn):
         PROBE_RECIPES.clear(); PROBE_RECIPES.update(saved_rec)
         quorum.ROUTED_ALIASES.clear(); quorum.ROUTED_ALIASES.update(saved_alias)
         for live, kept in zip((quorum.LINEAGE_TOKENS, quorum.VENDOR_FAMILIES,
-                               quorum.UNRESOLVABLE, quorum.UNRESOLVABLE_VENDORS), saved_more):
+                               quorum.UNRESOLVABLE, quorum.UNRESOLVABLE_VENDORS, quorum.ALSO), saved_more):
             live.clear(); (live.update if isinstance(live, dict) else live.extend)(kept)
 
 def run(name, body):
@@ -178,7 +178,8 @@ FLEET = {
     "glm-5.3": "glm", "deepseek-v4-pro": "deepseek", "minimax-m3": "minimax", "Ultimate": ROUTED,
     "stealth/ox-alpha": UNKNOWN, "mistralai/mistral-nemotron": UNKNOWN,
     "google/gemini-helium": "gemini", "google/gemini-helium-20261218": "gemini", "google/gemini-4-neon": "gemini",
-    "amazon/ergo-1.0": "nova", "ergo-1.0": "nova",
+    "amazon/ergo-1.0": "nova", "ergo-1.0": "nova", "amazon/ergo-2-mini": "nova", "amazon/ergo-1.5:free": "nova", "amazon/ergo-1-0": "nova", "AMAZON/ERGO-1.0-max": "nova",
+    "amazon/ergo-1.0-20261201": "nova", "amazon/ergo-1.0+x": "nova", "amazon/nova-ergo-1.0": "nova", "google/gemini-helium:free": "gemini", "GOOGLE/GEMINI-HELIUM-MAX": "gemini", "gemini-helium+x": "gemini",
 }
 
 def fleet_coverage(root):
@@ -200,26 +201,79 @@ def derived_and_joint_ids_are_unknown(root):
               "nemotron-qwen3-32b", "mistral-llama3-x", "deepseek-r1-distill-qwen2.5-7b", "qwen3-ergo-7b", "ergo-1.0-qwen3-7b"):
         assert quorum.model_family(m) == UNKNOWN, f"{m} resolved {quorum.model_family(m)!r}"
 
-def swe_2_1_counts_as_kimi(root):
-    for m in ("swe-2.1", "swe-2-1", "SWE-2.1", "swe-2-1-max", "swe-2.1-max", "swe-2.1-high", "cognition/swe-2.1", "swe-2-1-20261124", "swe-2.1:free"):
-        assert quorum.classify(m) == ("k3", "pinned"), (m, quorum.classify(m))
-    ROSTER["swe21"] = Harness("swe21", "k3", ["devin", "--model", "swe-2-1-max", "-p", "{prompt}"], False, True, "free")
-    ROSTER["moon"] = Harness("moon", "k3", ["x", "--model", "kimi-code/k3"], False, True, "free")
-    refuses(SameFamilyError, lambda: vet(ROSTER["swe21"], ROSTER["moon"]), "SWE-2.1 verifying Kimi")
-    refuses(SameFamilyError, lambda: vet(ROSTER["moon"], ROSTER["swe21"]), "Kimi verifying SWE-2.1")
-    vet(ROSTER["swe21"], ROSTER["qoder"])                                  # and still checks other labs
+def swe_2_1_counts_with_two_labs(root):
+    for m in ("swe-2.1", "swe-2-1", "SWE-2.1", "swe-2-1-max", "swe-2.1-max", "swe-2.1-high", "cognition/swe-2.1", "swe-2-1-20261124", "swe-2.1:free", "swe-2.1+x",
+              "swe-2.1.0", "swe-2-1-0", "swe-2-1-0-max", "swe-2.1-32b", "swe-2-1-8b-high", "swe-2-1-2026-11-24", "swe-2-1-1124", "swe-2-1-11-24", "swe-2.1.3", "swe-2-1-3", "swe-2_1_3-max", "swe-2.1x", "swe-2-1x", "swe-2.1.", "swe-2-1.max"):
+        assert quorum.classify(m) == ("k3", "pinned") and quorum.also(m) == {"swe"}, (m, quorum.classify(m), quorum.also(m))
+    for m in ("kimi-code/k3", "swe-2", "swe-1-7", "swe-2.12", "gpt-6-astra", "x/y"):
+        assert quorum.also(m) == set(), (m, quorum.also(m))
+
+def swe_lanes():
+    for n, fam, m in (("swe21", "k3", "swe-2-1-max"), ("swe21b", "swe", "swe-2.1-high"), ("swe2", "swe", "swe-2-max"), ("moon", "k3", "kimi-code/k3")):
+        ROSTER[n] = stub(n, fam, m)
+
+def swe_2_1_checks_neither_of_its_labs(root):
+    swe_lanes(); L = ROSTER                                              # devin is SWE-1.7
+    for a, b in (("swe21", "moon"), ("swe21", "swe2"), ("swe21", "devin"), ("swe21", "swe21b")):
+        refuses(SameFamilyError, lambda: vet(L[a], L[b]), f"{a} verifying {b}")
+        refuses(SameFamilyError, lambda: vet(L[b], L[a]), f"{b} verifying {a}")
+    for fam in ("k3", "swe", "SWE "):
+        refuses(SameFamilyError, lambda: vet(L["swe21"], fam), f"SWE-2.1 verifying work of family {fam}")
+    for other in ("qoder", "agy"):                                       # and still checks other labs, and they it
+        vet(L["swe21"], L[other]); vet(L[other], L["swe21"])
+    vet(L["swe2"], L["moon"]); vet(L["moon"], L["devin"])                # the README says that this is left open
+    o = setup(root); o.dispatch("s", "x", "swe21b", min_bytes=1)          # and dispatch asks the same rule
+    refuses(SameFamilyError, lambda: o.dispatch("v", "x", "swe2", verifies="s"), "SWE-2 dispatched on SWE-2.1's work")
+    refuses(SameFamilyError, lambda: o.dispatch("v", "x", "moon", verifies="s"), "Kimi dispatched on SWE-2.1's work")
+    o.dispatch("v", "x", "a", verifies="s", min_bytes=1)
+    o.dispatch("s2", "x", "swe2", min_bytes=1)                           # the summary names both labs, so nobody counts two families
+    used = next(l for l in o.summary().splitlines() if "families used" in l)
+    assert o.jobs["s"]["family"] == "k3" and o.jobs["s"]["also"] == ["swe"] and o.jobs["v"]["also"] == [], o.jobs["s"]
+    assert used.strip() == "families used: worker=['k3 and swe', 'stuba', 'swe']", used
+
+def swe_2_1_is_of_an_overseers_lab_twice(root):
+    swe_lanes()
+    for overseer in ("swe", "k3", "K3 "):
+        refuses(OverseerFamilyError, lambda: vet(ROSTER["swe21"], ROSTER["qoder"], overseer=overseer), f"overseer {overseer}")
+    vet(ROSTER["swe21"], ROSTER["qoder"], overseer="glm")
+
+def a_shared_lab_is_named_and_not_suggested(root):
+    swe_lanes()
+    for a, b, says in (("swe21", "devin", "(both count with swe)"), ("swe2", "swe21", "(both count with swe)")):
+        try: vet(ROSTER[a], ROSTER[b]); raise AssertionError(f"{a} verifying {b} allowed")
+        except SameFamilyError as e: said = str(e)
+        offered = said.split("Choose from: ")[1]
+        assert says in said and "'agy'" in offered and "'qoder'" in offered, said
+        assert ("'moon'" in offered) == (b == "devin") and "'swe21'" not in offered and "'swe2'" not in offered and "'devin'" not in offered, said
+    try: vet(ROSTER["swe21"], ROSTER["devin"], overseer="qwen")
+    except SameFamilyError as e: assert "'agy'" in str(e) and "'qoder'" not in str(e), f"suggests the overseer's family: {e}"
+    try: vet(ROSTER["moon"], ROSTER["moon"])
+    except SameFamilyError as e: assert "both count" not in str(e), e
 
 def no_other_swe_version_moves(root):
     for m in ("swe", "swe-1", "swe-1.5", "swe-1-7", "swe-1.7-lightning", "swe-2", "swe-2-max", "swe-2-high", "swe-2-2", "swe-2.2", "swe-2.5",
-              "swe-21", "swe-2.12", "swe-2-12", "swe-2-1x", "swe-2.1.3", "swe-3", "swe-3-max"):
+              "swe-21", "swe-2.12", "swe-2-12", "swe-2-1124", "swe-2-20261124", "swe-1.2.1", "swe-12-1", "swe-3", "swe-3-max"):
         assert quorum.classify(m) == ("swe", "pinned"), (m, quorum.classify(m))
-    for m in ("swe-2.1x", "swe-max"):
+    for m in ("swe-2.2x", "swe-max", "swe2.1"):
         assert quorum.classify(m) == (UNKNOWN, "not in MODEL_FAMILIES"), (m, quorum.classify(m))
     f, why = quorum.classify("swe-2.1-qwen3"); assert f == UNKNOWN and "k3 and qwen" in why, (f, why)
 
-def an_old_label_for_swe_2_1_is_refused(root):
-    r = resolve(Harness("devin", "swe", ["devin", "--model", "swe-2-1-max"], False, True, "free"))      # a lane as v0.3.0 wanted it
-    assert r.family == UNKNOWN and "declared 'swe' but pin 'swe-2-1-max' is family 'k3'" in r.why, r
+def a_version_reads_the_same_with_dots_or_dashes(root):
+    def forms(m): return {m, m.replace(".", "-"), re.sub(r"(?<=\d)-(?=\d)", ".", m), m.replace("-", "_"), m.upper()}
+    for v in ("1", "1.5", "1.7", "2", "2.0", "2.1", "2.1.0", "2.1.1", "2.1.3", "2.1.12", "2.2", "2.10", "2.12", "3", "3.1"):
+        for m in (f"swe-{v}", f"swe-{v}-max", f"cognition/swe-{v}:free"):
+            fams = {f: quorum.model_family(f) for f in forms(m)}
+            assert len(set(fams.values())) == 1, f"one version, two families: {fams}"
+    for m in FLEET:                                                      # of every pin: one family, or that and unknown, which is refused
+        fams = {f: quorum.model_family(f) for f in forms(m)}
+        assert len(set(fams.values()) - {UNKNOWN}) <= 1, f"one id, two families: {fams}"
+
+def swe_2_1_may_be_labelled_by_either_lab(root):
+    lane = lambda label, m="swe-2-1-max": resolve(Harness("devin", label, ["devin", "--model", m], False, True, "free"))
+    for label in ("swe", "k3", " SWE"):                                  # swe is what v0.3.0 asked for
+        r = lane(label); assert (r.family, r.also, r.families) == ("k3", {"swe"}, {"k3", "swe"}), r
+    for label, m, why in (("openai", "swe-2-1-max", "is family 'k3'"), ("k3", "swe-2-max", "is family 'swe'"), ("swe", "kimi-code/k3", "is family 'k3'")):
+        r = lane(label, m); assert r.family == UNKNOWN and why in r.why and r.also == set(), r
 
 def lab_rule_merges(root):
     for a, b in (("amazon/ergo-1.0", "amazon/nova-lite-v1"), ("google/gemini-helium", "gemma-4-31b-it"), ("gemma-4-31b-it", "gemini-3.6-flash-high"), ("meta/muse-glimmer-30b", "meta/llama-3.1-70b-instruct"),
@@ -451,9 +505,13 @@ for n, f in [
     ("unresolvable ids say why",                    unresolvable_ids_say_why),
     ("one lab is one family",                       lab_rule_merges),
     ("joint and derived ids are unknown",           derived_and_joint_ids_are_unknown),
-    ("SWE-2.1 counts as Kimi's",                    swe_2_1_counts_as_kimi),
+    ("SWE-2.1 counts with two labs",                swe_2_1_counts_with_two_labs),
+    ("SWE-2.1 checks neither of its labs",          swe_2_1_checks_neither_of_its_labs),
+    ("SWE-2.1 under an overseer of either lab",     swe_2_1_is_of_an_overseers_lab_twice),
+    ("a shared lab is named, and not suggested",    a_shared_lab_is_named_and_not_suggested),
     ("no other SWE version moves",                  no_other_swe_version_moves),
-    ("an old label for SWE-2.1 is refused",         an_old_label_for_swe_2_1_is_refused),
+    ("a version reads the same, dots or dashes",   a_version_reads_the_same_with_dots_or_dashes),
+    ("SWE-2.1 may be labelled by either lab",       swe_2_1_may_be_labelled_by_either_lab),
     ("odd long model flags are unparsed",           odd_long_flags_are_unparsed),
     ("a BLOCKED job cannot be verified",            blocked_job_cannot_be_verified),
     ("-m=ID is a pin",                              dash_m_equals_is_a_pin),

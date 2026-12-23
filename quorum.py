@@ -110,10 +110,10 @@ ROUTED_ALIASES = {"auto", "ultimate", "performance", "efficient", "lite", "sonus
 # and Muse are both Meta's, gpt-oss is OpenAI's. That is the conservative reading,
 # and the one this table already applied to Claude/Opus and to Kimi K2/K3.
 #
-# One exception to "the lab that trained it" (ruled 2026-12-23): SWE-2.1, which Cognition
-# trained from Moonshot's Kimi K3, counts as Kimi's family. It may not check Kimi's work, nor
-# Kimi its. The rule is for 2.1 alone, since the next SWE may have another base: every other
-# SWE version stays Cognition's own family, as up to v0.3.0.
+# One model counts with two labs (ruled 2026-12-23): SWE-2.1, which Cognition trained from
+# Moonshot's Kimi K3. Its family is Kimi's, and ALSO, below, keeps it with Cognition's other
+# SWE models: it may check neither, nor they it. The rule is for 2.1 alone, since the next SWE
+# may have another base: every other version is Cognition's alone, as up to v0.3.0.
 #
 # A table entry is a regex matched at the START of the normalised id after its
 # vendor path ("nvidia/", "kimi-code/") is removed; it names the id's leading model
@@ -131,6 +131,10 @@ ROUTED_ALIASES = {"auto", "ultimate", "performance", "efficient", "lite", "sonus
 # prefix cannot say which one decides its blind spots (gpt-5.6-luna read of v0.3).
 # Entries are only for lineages the maintainer can vouch for; everything else stays
 # unknown. Coverage extended 2026-10-09 to the pins the Decatron engine fields.
+
+# SWE-2.1 however its id goes on: an effort, a date, a patch number. Not 2.12, not 2.2.
+_SWE_2_1 = r"swe-2[-.]1(?!\d)"
+
 MODEL_FAMILIES: list[tuple[str, str]] = [
     ("qwen\\d[\\d.]*(?=[-:_+]|$)", "qwen"),
     ("kimi-", "k3"), ("k3$", "k3"),                          # Moonshot; K2.x and K3 are one family
@@ -138,7 +142,7 @@ MODEL_FAMILIES: list[tuple[str, str]] = [
     ("deepseek-", "deepseek"),
     ("minimax-", "minimax"),
     ("gemini-(\\d[\\d.]*|helium)(?=[-:_+]|$)", "gemini"), ("gemma-\\d[\\d.]*(?=[-:_+]|$)", "gemini"), ("diffusiongemma-", "gemini"),   # Google
-    ("swe-2[-.]1(?=[-:_+]|$)", "k3"),                                # Cognition, on Kimi K3; see above
+    (_SWE_2_1, "k3"),                                        # Cognition, on Kimi K3: see ALSO
     ("swe(-\\d[\\d.]*(?=[-:_+]|$)|$)", "swe"),                                    # Cognition; bare "swe" is an alias
     ("claude-", "anthropic"), ("(opus|sonnet|haiku|fable)$", "anthropic"),
     ("gpt-oss-", "openai"), ("gpt-\\d[\\d.]*(?=[-:_+]|$)", "openai"), ("codex$", "openai"),
@@ -154,6 +158,10 @@ MODEL_FAMILIES: list[tuple[str, str]] = [
     ("ling-", "ling"),                                       # inclusionAI
     ("mimo-", "mimo"),                                       # Xiaomi
 ]
+
+# What a model counts with besides its family: the lab that trained it, where the family is
+# its base's. classify() gives the family alone; vet() asks for both.
+ALSO: list[tuple[str, str]] = [(_SWE_2_1, "swe")]
 
 # Ids whose family cannot be established however the table grows. Checked first.
 UNRESOLVABLE: list[tuple[str, str]] = [
@@ -264,11 +272,22 @@ def model_family(model: str) -> str:
     return classify(model)[0]
 
 
+def also(model: str) -> frozenset[str]:
+    """The families a model counts with besides its own: see ALSO."""
+    return frozenset(f for pat, f in ALSO if re.match(pat, _split(model)[1]))
+
+
 @dataclasses.dataclass(frozen=True)
 class Resolution:
     family: str              # a concrete family, ROUTED, or UNKNOWN
     model: str | None
     why: str
+    also: frozenset[str] = frozenset()
+
+    @property
+    def families(self) -> frozenset[str]:
+        """Every family it counts with. Two that share one are not independent."""
+        return self.also | {self.family}
 
 
 def resolve(h: "Harness") -> Resolution:
@@ -289,10 +308,10 @@ def resolve(h: "Harness") -> Resolution:
         return Resolution(ROUTED, model, f"pin {model!r} is a routed alias")
     if fam == UNKNOWN:
         return Resolution(UNKNOWN, model, f"pin {model!r}: {classify(model)[1]}")
-    if fam != declared:
+    if declared not in {fam, *also(model)}:
         return Resolution(UNKNOWN, model,
                           f"declared {h.family!r} but pin {model!r} is family {fam!r}")
-    return Resolution(fam, model, "pinned")
+    return Resolution(fam, model, "pinned", also(model))
 
 
 # Empirical roster. Every field below was established by probe or by failure
@@ -362,9 +381,9 @@ class RecordMismatchError(IndependenceError):
     """The job record and the roster disagree about what produced the work."""
 
 
-def _alternatives(target_family: str, overseer: str) -> list[str]:
+def _alternatives(target: Resolution, overseer: str) -> list[str]:
     return sorted(x.name for x in ROSTER.values()
-                  if (f := resolve(x).family) not in (ROUTED, UNKNOWN, target_family, norm(overseer)))
+                  if not resolve(x).families & {ROUTED, UNKNOWN, norm(overseer), *target.families})
 
 
 def vet(verifier: Harness, target: Harness | str, overseer: str = OVERSEER_FAMILY) -> None:
@@ -398,12 +417,13 @@ def vet(verifier: Harness, target: Harness | str, overseer: str = OVERSEER_FAMIL
         raise UnknownFamilyError(
             f"{verifier.name} (family={v.family}) verifying family={t.family}: independence cannot "
             f"be established — {why}. Pin a model the family table recognises.")
-    if v.family == t.family:
+    if shared := v.families & t.families:
+        both = "" if v.family == t.family else f" (both count with {', '.join(sorted(shared))})"
         raise SameFamilyError(
-            f"{verifier.name} (family={v.family}) may not verify family={t.family}. A family "
+            f"{verifier.name} (family={v.family}) may not verify family={t.family}{both}. A family "
             f"cannot check its own output — same training, same blind spots. "
-            f"Choose from: {_alternatives(t.family, overseer)}")
-    if v.family == norm(overseer):
+            f"Choose from: {_alternatives(t, overseer)}")
+    if norm(overseer) in v.families:
         raise OverseerFamilyError(
             f"{verifier.name} shares the Overseer's family ({norm(overseer)}); it cannot "
             f"provide independent verification of this operation's work.")
@@ -654,7 +674,7 @@ class Op:
         # A timeout's partial output is not an answer, however long it is: it would
         # otherwise become a job a later dispatch could verify (grok-47 read).
         blocked = size < min_bytes or timed_out
-        job = {"label": label, "harness": harness, "family": res.family, "model": res.model,
+        job = {"label": label, "harness": harness, "family": res.family, "also": sorted(res.also), "model": res.model,
                "argv": list(h.argv), "sha": self._sha(out), "role": role, "timed_out": timed_out,
                "output": str(out), "bytes": size, "exit": code, "blocked": blocked,
                "secs": round(time.time() - t0), "verifies": verifies}
@@ -676,7 +696,7 @@ class Op:
         lines = [f"\n{self.opid} — {len(self.jobs)} dispatch(es)", "=" * 62]
         fams: dict[str, set] = {}
         for j in self.jobs.values():
-            fams.setdefault(j["role"], set()).add(j["family"])
+            fams.setdefault(j["role"], set()).add(" and ".join([j["family"], *j["also"]]))      # one lane
             flag = "BLOCKED" if j["blocked"] else "ok     "
             v = f"  verifies {j['verifies']}" if j["verifies"] else ""
             lines.append(f"  {flag} {j['label']:<22} {j['harness']:<15} "

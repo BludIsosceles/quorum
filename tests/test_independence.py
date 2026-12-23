@@ -155,7 +155,8 @@ def label_contradicting_pin_refused(root):
 
 def unrecognised_model_refused(root):
     for mid in ("zephyr-7b", "nemotronx", "some/new-model", "gptx", "opus-x", "swe-xyz", "codexified",
-                "gpt-5foo", "qwen3foo", "gemini-3foo", "grok-4x", "hy3x", "glm-5z", "swe-1x"):
+                "gpt-5foo", "qwen3foo", "gemini-3foo", "grok-4x", "hy3x", "glm-5z", "swe-1x",
+                "gemini-heliumx", "gemini-neon", "ergo", "ergo-x", "ergo-1.0x"):
         assert quorum.model_family(mid) == UNKNOWN, f"{mid!r} defaulted to {quorum.model_family(mid)!r}"
     o = setup(root); ROSTER["new"] = stub("new", "zephyr", "zephyr-7b")
     refuses(UnknownFamilyError, lambda: o.dispatch("m", "x", "new", verifies="w"), "id not in table")
@@ -164,7 +165,7 @@ def unrecognised_model_refused(root):
 # with the family it must resolve to. "gemini" for Gemma, "meta" for Llama/Muse and
 # "openai" for gpt-oss are the lab rule, not the engine's labels.
 FLEET = {
-    "swe-1-7": "swe", "gemini-3.6-flash-high": "gemini", "Qwen3.8-Max": "qwen", "kimi-code/k3": "k3",
+    "swe-1-7": "swe", "swe-2-1-max": "k3", "gemini-3.6-flash-high": "gemini", "Qwen3.8-Max": "qwen", "kimi-code/k3": "k3",
     "kimi-code/kimi-for-coding": "k3", "meta/llama-3.1-70b-instruct": "meta", "openai/gpt-oss-120b": "openai",
     "nvidia/nemotron-3-super-120b-a12b": "nemotron", "thinkingmachines/inkling": UNKNOWN,
     "nvidia/nemotron-3-ultra-550b-a55b": "nemotron", "nvidia/nemotron-3-ultra-550b-a55b:free": "nemotron",
@@ -176,6 +177,8 @@ FLEET = {
     "claude-opus-5-5": "anthropic", "gpt-6-astra": "openai", "gpt-5.3-codex": "openai", "grok-4.7": "grok",
     "glm-5.3": "glm", "deepseek-v4-pro": "deepseek", "minimax-m3": "minimax", "Ultimate": ROUTED,
     "stealth/ox-alpha": UNKNOWN, "mistralai/mistral-nemotron": UNKNOWN,
+    "google/gemini-helium": "gemini", "google/gemini-helium-20261218": "gemini", "google/gemini-4-neon": "gemini",
+    "amazon/ergo-1.0": "nova", "ergo-1.0": "nova",
 }
 
 def fleet_coverage(root):
@@ -194,11 +197,32 @@ def derived_and_joint_ids_are_unknown(root):
     for m in ("mistralai/mistral-nemotron", "nemotron-mistral-1", "nvidia/llama-3.1-nemotron-ultra-253b",
               "qwen3-nemotron-32b", "deepseek-r1-distill-qwen-32b", "deepseek-r1-distill-llama-70b",
               "gemma-claude-x", "gpt-oss-qwen-merge", "nvidia/qwen3-finetune", "google/llama-4-x",
-              "nemotron-qwen3-32b", "mistral-llama3-x", "deepseek-r1-distill-qwen2.5-7b"):
+              "nemotron-qwen3-32b", "mistral-llama3-x", "deepseek-r1-distill-qwen2.5-7b", "qwen3-ergo-7b", "ergo-1.0-qwen3-7b"):
         assert quorum.model_family(m) == UNKNOWN, f"{m} resolved {quorum.model_family(m)!r}"
 
+def swe_2_1_counts_as_kimi(root):
+    for m in ("swe-2.1", "swe-2-1", "SWE-2.1", "swe-2-1-max", "swe-2.1-max", "swe-2.1-high", "cognition/swe-2.1", "swe-2-1-20261124", "swe-2.1:free"):
+        assert quorum.classify(m) == ("k3", "pinned"), (m, quorum.classify(m))
+    ROSTER["swe21"] = Harness("swe21", "k3", ["devin", "--model", "swe-2-1-max", "-p", "{prompt}"], False, True, "free")
+    ROSTER["moon"] = Harness("moon", "k3", ["x", "--model", "kimi-code/k3"], False, True, "free")
+    refuses(SameFamilyError, lambda: vet(ROSTER["swe21"], ROSTER["moon"]), "SWE-2.1 verifying Kimi")
+    refuses(SameFamilyError, lambda: vet(ROSTER["moon"], ROSTER["swe21"]), "Kimi verifying SWE-2.1")
+    vet(ROSTER["swe21"], ROSTER["qoder"])                                  # and still checks other labs
+
+def no_other_swe_version_moves(root):
+    for m in ("swe", "swe-1", "swe-1.5", "swe-1-7", "swe-1.7-lightning", "swe-2", "swe-2-max", "swe-2-high", "swe-2-2", "swe-2.2", "swe-2.5",
+              "swe-21", "swe-2.12", "swe-2-12", "swe-2-1x", "swe-2.1.3", "swe-3", "swe-3-max"):
+        assert quorum.classify(m) == ("swe", "pinned"), (m, quorum.classify(m))
+    for m in ("swe-2.1x", "swe-max"):
+        assert quorum.classify(m) == (UNKNOWN, "not in MODEL_FAMILIES"), (m, quorum.classify(m))
+    f, why = quorum.classify("swe-2.1-qwen3"); assert f == UNKNOWN and "k3 and qwen" in why, (f, why)
+
+def an_old_label_for_swe_2_1_is_refused(root):
+    r = resolve(Harness("devin", "swe", ["devin", "--model", "swe-2-1-max"], False, True, "free"))      # a lane as v0.3.0 wanted it
+    assert r.family == UNKNOWN and "declared 'swe' but pin 'swe-2-1-max' is family 'k3'" in r.why, r
+
 def lab_rule_merges(root):
-    for a, b in (("gemma-4-31b-it", "gemini-3.6-flash-high"), ("meta/muse-glimmer-30b", "meta/llama-3.1-70b-instruct"),
+    for a, b in (("amazon/ergo-1.0", "amazon/nova-lite-v1"), ("google/gemini-helium", "gemma-4-31b-it"), ("gemma-4-31b-it", "gemini-3.6-flash-high"), ("meta/muse-glimmer-30b", "meta/llama-3.1-70b-instruct"),
                  ("openai/gpt-oss-120b", "gpt-6-astra"), ("kimi-code/kimi-for-coding", "kimi-code/k3")):
         fa, fb = quorum.model_family(a), quorum.model_family(b)
         assert fa == fb != UNKNOWN, f"{a}={fa} vs {b}={fb}: one lab, two families"
@@ -427,6 +451,9 @@ for n, f in [
     ("unresolvable ids say why",                    unresolvable_ids_say_why),
     ("one lab is one family",                       lab_rule_merges),
     ("joint and derived ids are unknown",           derived_and_joint_ids_are_unknown),
+    ("SWE-2.1 counts as Kimi's",                    swe_2_1_counts_as_kimi),
+    ("no other SWE version moves",                  no_other_swe_version_moves),
+    ("an old label for SWE-2.1 is refused",         an_old_label_for_swe_2_1_is_refused),
     ("odd long model flags are unparsed",           odd_long_flags_are_unparsed),
     ("a BLOCKED job cannot be verified",            blocked_job_cannot_be_verified),
     ("-m=ID is a pin",                              dash_m_equals_is_a_pin),

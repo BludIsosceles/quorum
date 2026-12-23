@@ -85,6 +85,14 @@ and so shared blind spots. Under that rule Gemma resolves `gemini`, Llama and Mu
 more pairs; splitting one lab in two would let it check itself. So when in doubt, the table
 merges or refuses, never splits.
 
+**SWE-2.1 counts as Kimi's family (v0.4).** Cognition trained it from Kimi K3, by its own account, so it
+resolves `k3`: it may check GPT, Gemini, Qwen or GLM, and never Kimi, nor Kimi it. **Up to v0.3 it had
+Cognition's family, and quorum passed it as an independent check on its own base.** The rule is for 2.1
+alone, since the next SWE may have another base. **What that leaves open:** every other SWE version still
+resolves `swe`, SWE-1.7 and SWE-2 among them, though Cognition names Kimi as their base too. quorum allows
+a pairing of either with Kimi; do not lean on one. *Upgrading:* a lane that pins SWE-2.1 must be labelled
+`k3`; one still labelled `swe` is refused.
+
 **A name prefix cannot establish lineage**, so the leading name is necessary but not sufficient:
 - **Joint or derived models are refused.** If any other token in the id names a different
   lab, the id is unknown: `mistral-nemotron`, `llama-3.1-nemotron-…`,

@@ -51,7 +51,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 
 # --------------------------------------------------------------------- roster
@@ -110,6 +110,11 @@ ROUTED_ALIASES = {"auto", "ultimate", "performance", "efficient", "lite", "sonus
 # and Muse are both Meta's, gpt-oss is OpenAI's. That is the conservative reading,
 # and the one this table already applied to Claude/Opus and to Kimi K2/K3.
 #
+# One exception to "the lab that trained it" (ruled 2026-12-23): SWE-2.1, which Cognition
+# trained from Moonshot's Kimi K3, counts as Kimi's family. It may not check Kimi's work, nor
+# Kimi its. The rule is for 2.1 alone, since the next SWE may have another base: every other
+# SWE version stays Cognition's own family, as up to v0.3.0.
+#
 # A table entry is a regex matched at the START of the normalised id after its
 # vendor path ("nvidia/", "kimi-code/") is removed; it names the id's leading model
 # line. First match wins. v0.2.0 used bare prefixes, and "gpt", "opus" and "swe-"
@@ -132,7 +137,8 @@ MODEL_FAMILIES: list[tuple[str, str]] = [
     ("glm-\\d[\\d.]*(?=[-:_+]|$)", "glm"),
     ("deepseek-", "deepseek"),
     ("minimax-", "minimax"),
-    ("gemini-\\d[\\d.]*(?=[-:_+]|$)", "gemini"), ("gemma-\\d[\\d.]*(?=[-:_+]|$)", "gemini"), ("diffusiongemma-", "gemini"),   # Google
+    ("gemini-(\\d[\\d.]*|helium)(?=[-:_+]|$)", "gemini"), ("gemma-\\d[\\d.]*(?=[-:_+]|$)", "gemini"), ("diffusiongemma-", "gemini"),   # Google
+    ("swe-2[-.]1(?=[-:_+]|$)", "k3"),                                # Cognition, on Kimi K3; see above
     ("swe(-\\d[\\d.]*(?=[-:_+]|$)|$)", "swe"),                                    # Cognition; bare "swe" is an alias
     ("claude-", "anthropic"), ("(opus|sonnet|haiku|fable)$", "anthropic"),
     ("gpt-oss-", "openai"), ("gpt-\\d[\\d.]*(?=[-:_+]|$)", "openai"), ("codex$", "openai"),
@@ -142,7 +148,7 @@ MODEL_FAMILIES: list[tuple[str, str]] = [
     ("mistral-", "mistral"),
     ("mercury-", "inception"),
     ("seed-", "seed"), ("doubao-", "seed"),                  # ByteDance Seed
-    ("nova-", "nova"),                                       # Amazon
+    ("nova-", "nova"), ("ergo-\\d[\\d.]*(?=[-:_+]|$)", "nova"),                    # Amazon
     ("hy\\d[\\d.]*(?=[-:_+]|$)", "hunyuan"), ("hunyuan-", "hunyuan"),             # Tencent
     ("laguna-", "laguna"),                                   # Poolside
     ("ling-", "ling"),                                       # inclusionAI
@@ -169,6 +175,7 @@ LINEAGE_TOKENS = {
     "muse": "meta", "nemotron": "nemotron", "mistral": "mistral", "mixtral": "mistral",
     "mercury": "inception", "seed": "seed", "doubao": "seed", "nova": "nova", "solar": "solar",
     "hunyuan": "hunyuan", "laguna": "laguna", "ling": "ling", "mimo": "mimo", "phi": "microsoft",
+    "ergo": "nova",
     "swe": "swe",
 }
 

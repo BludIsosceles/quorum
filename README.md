@@ -89,7 +89,8 @@ merges or refuses, never splits.
 family is Kimi's, `k3`, and `vet()` still counts it with Cognition's other SWE models: it may check GPT,
 Gemini, Qwen or GLM, and never Kimi or another SWE, nor they it. **Up to v0.3 quorum passed it as an
 independent check on its own base.** The rule is for 2.1 alone, since the next SWE may have another base; a patch
-of it, 2.1.3 say, would count with it.
+of it, 2.1.3 say, would count with it. An id with anything but a separator run onto the version
+(`swe-2.1x`, `swe-2.1@y`) is unknown.
 - **What that leaves open,** as an exception to "never splits": every other SWE version is `swe` alone,
   SWE-1.7 and SWE-2 among them, though Cognition names Kimi as their base too. quorum allows a pairing of
   either with Kimi; do not lean on one.
@@ -102,9 +103,11 @@ New in the table with it: Gemini Helium, whose id has no version (`gemini`), and
 one family with Nova (`nova`).
 
 **A name prefix cannot establish lineage**, so the leading name is necessary but not sufficient:
-- **Joint or derived models are refused.** If any other token in the id names a different
+- **Joint or derived models are refused.** If any other part of the id names a different
   lab, the id is unknown: `mistral-nemotron`, `llama-3.1-nemotron-…`,
-  `deepseek-r1-distill-qwen-…`.
+  `deepseek-r1-distill-qwen-…`. A name counts beside a digit or a sign (`gpt-5-1qwen`,
+  `r1qwen`; v0.4), and not inside a longer word (`seedling`).
+- **An id with a character outside ASCII is unknown** (v0.4): it may hide a name or a number.
 - **The vendor must agree.** A known vendor serving another lab's model line (say
   `nvidia/<qwen fine-tune>`) is unknown.
 - **`stealth` anywhere in the vendor path is unknown.** The lab is undisclosed.

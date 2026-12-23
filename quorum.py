@@ -133,7 +133,7 @@ ROUTED_ALIASES = {"auto", "ultimate", "performance", "efficient", "lite", "sonus
 # unknown. Coverage extended 2026-10-09 to the pins the Decatron engine fields.
 
 # SWE-2.1 however its id goes on: an effort, a date, a patch number. Not 2.12, not 2.2.
-_SWE_2_1 = r"swe-2[-.]1(?!\d)"
+_SWE_2_1 = r"swe-2[-.]+1(?!\d)"
 
 MODEL_FAMILIES: list[tuple[str, str]] = [
     ("qwen\\d[\\d.]*(?=[-:_+]|$)", "qwen"),
@@ -165,7 +165,7 @@ ALSO: list[tuple[str, str]] = [(_SWE_2_1, "swe")]
 
 # Ids whose family cannot be established however the table grows. Checked first.
 UNRESOLVABLE: list[tuple[str, str]] = [
-    ("swe-2[-.]1[a-z]", "SWE-2.1 with a letter run onto its version is no id this table knows"),
+    ("swe-2[-.]+1(?![\\d.:+-]|$)", "SWE-2.1 with something run onto its version is no id this table knows"),
     ("solar(-|$)", "Solar releases have been built on other labs' base models (Solar 10.7B "
                    "from Mistral 7B weights, Solar Pro on Phi-3), so a given release's lineage "
                    "is not established by its name"),
@@ -233,11 +233,15 @@ def _split(model: str) -> tuple[list[str], str]:
     return parts[:-1], parts[-1]
 
 
-def _token_family(tok: str) -> str | None:
-    if tok in LINEAGE_TOKENS:
-        return LINEAGE_TOKENS[tok]
-    base = re.sub(r"^\d+|\d.*$", "", tok)     # qwen3, 1qwen -> qwen
-    return LINEAGE_TOKENS.get(base) if base else None
+def _named(tail: str) -> set[str]:
+    """The labs an id names: each name that no other letter touches, as in qwen3, -1qwen,
+    -r1qwen, -4xqwen, @qwen and k3max. Not in a longer word: seedling names no lab."""
+    names = "|".join(map(re.escape, LINEAGE_TOKENS))
+    return {LINEAGE_TOKENS[n] for n in re.findall(rf"(?:(?<![a-z])|(?<=\dx))({names})(?:(?<=\d)|(?![a-z]))", tail)}
+
+
+def _second(tail: str) -> set[str]:
+    return {f for pat, f in ALSO if re.match(pat, tail)}
 
 
 def classify(model: str) -> tuple[str, str]:
@@ -245,6 +249,8 @@ def classify(model: str) -> tuple[str, str]:
     vendors, tail = _split(model)
     if tail in ROUTED_ALIASES:
         return ROUTED, "a routed alias"
+    if not norm(model).isascii():
+        return UNKNOWN, "a character outside ASCII, which may hide a name or a number"
     for v in vendors:                        # every path segment, not only the first
         if v in UNRESOLVABLE_VENDORS:
             return UNKNOWN, UNRESOLVABLE_VENDORS[v]
@@ -254,7 +260,7 @@ def classify(model: str) -> tuple[str, str]:
     fam = next((f for pat, f in MODEL_FAMILIES if re.match(pat, tail)), UNKNOWN)
     if fam == UNKNOWN:
         return UNKNOWN, "not in MODEL_FAMILIES"
-    others = sorted({f for t in re.split(r"[-_.:+]+", tail)[1:] if (f := _token_family(t)) and f != fam})
+    others = sorted(_named(tail) - {fam} - _second(tail))
     if others:
         return UNKNOWN, f"names two lineages ({fam} and {', '.join(others)}): a joint or derived model"
     vf = sorted({VENDOR_FAMILIES[v] for v in vendors if v in VENDOR_FAMILIES and VENDOR_FAMILIES[v] != fam})
@@ -275,9 +281,7 @@ def model_family(model: str) -> str:
 
 def also(model: str) -> frozenset[str]:
     """The families a model counts with besides its own: see ALSO. None where that is not known."""
-    if model_family(model) in (ROUTED, UNKNOWN):
-        return frozenset()
-    return frozenset(f for pat, f in ALSO if re.match(pat, _split(model)[1]))
+    return frozenset() if model_family(model) == UNKNOWN else frozenset(_second(_split(model)[1]))
 
 
 @dataclasses.dataclass(frozen=True)

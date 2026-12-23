@@ -203,20 +203,27 @@ def derived_and_joint_ids_are_unknown(root):
 
 def swe_2_1_counts_with_two_labs(root):
     for m in ("swe-2.1", "swe-2-1", "SWE-2.1", "swe-2-1-max", "swe-2.1-max", "swe-2.1-high", "cognition/swe-2.1", "swe-2-1-20261124", "swe-2.1:free", "swe-2.1+x",
-              "swe-2.1.0", "swe-2-1-0", "swe-2-1-0-max", "swe-2.1-32b", "swe-2-1-8b-high", "swe-2-1-2026-11-24", "swe-2-1-1124", "swe-2-1-11-24", "swe-2.1.3", "swe-2-1-3", "swe-2_1_3-max", "swe-2.1.", "swe-2-1.max"):
+              "swe-2.1.0", "swe-2-1-0", "swe-2-1-0-max", "swe-2.1-32b", "swe-2-1-8b-high", "swe-2-1-2026-11-24", "swe-2-1-1124", "swe-2-1-11-24", "swe-2.1.3", "swe-2-1-3", "swe-2_1_3-max", "swe-2-_1", "swe-2-.1-max", "swe-2.-1", "swe-2.1-swe-bench", "swe-2.1-kimi", "moonshotai/swe-2.1", "swe-2.1.0x", "swe-2.1.", "swe-2-1.max"):
         assert quorum.classify(m) == ("k3", "pinned") and quorum.also(m) == {"swe"}, (m, quorum.classify(m), quorum.also(m))
     for m in ("kimi-code/k3", "swe-2", "swe-1-7", "swe-2.12", "gpt-6-astra", "x/y"):
         assert quorum.also(m) == set(), (m, quorum.also(m))
-    for m in ("swe-2.1x", "swe-2-1x", "swe-2.1qwen", "swe-2-1qwen3-max", "SWE-2_1m", "cognition/swe-2.1foo:free"):      # a letter run onto it
-        f, why = quorum.classify(m); assert f == UNKNOWN and "a letter run onto its version" in why, (m, f, why)
+    for m in ("swe-2.1x", "swe-2-1x", "swe-2.1qwen", "swe-2-1qwen3-max", "SWE-2_1m", "cognition/swe-2.1foo:free", "swe-2.1@qwen", "swe-2-1@x", "swe-2-_1x",
+              "swe-2.1,qwen", "swe-2.1(preview)", "swe-2.1[1m]", "swe-2.1?"):
+        f, why = quorum.classify(m); assert f == UNKNOWN and "something run onto its version" in why, (m, f, why)
     for m in ("swe-2.1x", "stealth/swe-2.1", "openai/swe-2.1", "swe-2.1-qwen3"):                                       # no family, no second lab
         assert quorum.model_family(m) == UNKNOWN and quorum.also(m) == set(), (m, quorum.classify(m), quorum.also(m))
 
 def a_lab_named_after_a_digit_is_seen(root):
-    for m, two in (("amazon/ergo-1-0qwen", "nova and qwen"), ("gpt-5-1qwen", "openai and qwen"), ("glm-5-2claude3", "glm and anthropic"), ("deepseek-r1-0llama", "deepseek and meta"), ("swe-2-1-3qwen", "k3 and qwen")):
+    for m, two in (("amazon/ergo-1-0qwen", "nova and qwen"), ("gpt-5-1qwen", "openai and qwen"), ("glm-5-2claude3", "glm and anthropic"), ("deepseek-r1-0llama", "deepseek and meta"), ("swe-2-1-3qwen", "k3 and qwen"),
+                   ("gpt-5-10qwen", "openai and qwen"), ("gpt-5-1qwen3", "openai and qwen"), ("gpt-5-1k3", "openai and k3"), ("swe-2-10k3", "swe and k3"), ("deepseek-r1qwen", "deepseek and qwen"),
+                   ("gpt-5-v1qwen", "openai and qwen"), ("gpt-5-1@qwen", "openai and qwen"), ("qwen3-8b(llama)", "qwen and meta"), ("glm-5-[kimi]", "glm and k3"), ("mistral-large-4xqwen", "mistral and qwen"), ("gpt-6-12xllama3", "openai and meta"), ("minimax-m2k3max", "minimax and k3"), ("glm-5-k3thinking", "glm and k3")):
         f, why = quorum.classify(m); assert f == UNKNOWN and two in why, (m, f, why)
-    for m, fam in (("gpt-6-1m", "openai"), ("glm-4-5v", "glm"), ("gemma-4-26b-a4b-it", "gemini"), ("qwen3-4b", "qwen"), ("swe-2-1-32b", "k3")):
+    for m, fam in (("gpt-6-1m", "openai"), ("glm-4-5v", "glm"), ("gemma-4-26b-a4b-it", "gemini"), ("qwen3-4b", "qwen"), ("swe-2-1-32b", "k3"), ("claude-opus-5-6[1m]", "anthropic"), ("glm-5-kimiko", "glm"), ("gpt-5-seedling", "openai"), ("gpt-5-xqwen", "openai"), ("gpt-5-maxkimi", "openai")):
         assert quorum.model_family(m) == fam, (m, quorum.classify(m))
+
+def an_id_outside_ascii_is_unknown(root):
+    for m in ("swe-2.1\u03b2", "swe-\uff12.\uff11", "swe-\u0662.\u0661-max", "gpt-5-\u0431", "qwen3\u20118b", "c\u043egnition/swe-2.1", "\uff47pt-5"):
+        f, why = quorum.classify(m); assert f == UNKNOWN and "outside ASCII" in why and quorum.also(m) == set(), (m, f, why)
 
 def swe_lanes():
     for n, fam, m in (("swe21", "k3", "swe-2-1-max"), ("swe21b", "swe", "swe-2.1-high"), ("swe2", "swe", "swe-2-max"), ("moon", "k3", "kimi-code/k3")):
@@ -243,6 +250,7 @@ def swe_2_1_checks_neither_of_its_labs(root):
     assert o.jobs["s"]["family"] == "k3" and o.jobs["s"]["also"] == ["swe"] and o.jobs["v"]["also"] == [], o.jobs["s"]
     assert used.strip() == "families used: worker=['k3 and swe', 'stuba', 'swe']", used
     del o.jobs["w"]["also"]; assert "'stuba'" in o.summary()             # a job recorded before v0.4 has no such entry
+    o.jobs["s"]["family"] = "swe"; refuses(RecordMismatchError, lambda: o.dispatch("v3", "x", "a", verifies="s"), "SWE-2.1's job as v0.3 recorded it")
 
 def swe_2_1_is_of_an_overseers_lab_twice(root):
     swe_lanes()
@@ -523,6 +531,7 @@ for n, f in [
     ("joint and derived ids are unknown",           derived_and_joint_ids_are_unknown),
     ("SWE-2.1 counts with two labs",                swe_2_1_counts_with_two_labs),
     ("a lab named after a digit is seen",           a_lab_named_after_a_digit_is_seen),
+    ("an id outside ASCII is unknown",              an_id_outside_ascii_is_unknown),
     ("SWE-2.1 checks neither of its labs",          swe_2_1_checks_neither_of_its_labs),
     ("SWE-2.1 under an overseer of either lab",     swe_2_1_is_of_an_overseers_lab_twice),
     ("a shared lab is named, and not suggested",    a_shared_lab_is_named_and_not_suggested),

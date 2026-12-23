@@ -133,7 +133,7 @@ ROUTED_ALIASES = {"auto", "ultimate", "performance", "efficient", "lite", "sonus
 # unknown. Coverage extended 2026-10-09 to the pins the Decatron engine fields.
 
 # SWE-2.1 however its id goes on: an effort, a date, a patch number. Not 2.12, not 2.2.
-_SWE_2_1 = r"swe-2[-.]+1(?!\d)"
+_SWE_2_1 = r"swe-0*2[-.]+0*1(?!\d)"
 
 MODEL_FAMILIES: list[tuple[str, str]] = [
     ("qwen\\d[\\d.]*(?=[-:_+]|$)", "qwen"),
@@ -165,7 +165,7 @@ ALSO: list[tuple[str, str]] = [(_SWE_2_1, "swe")]
 
 # Ids whose family cannot be established however the table grows. Checked first.
 UNRESOLVABLE: list[tuple[str, str]] = [
-    ("swe-2[-.]+1(?![\\d.:+-]|$)", "SWE-2.1 with something run onto its version is no id this table knows"),
+    ("swe-0*2[-.]+0*1(?![\\d.:+-]|$)", "SWE-2.1 with something run onto its version is no id this table knows"),
     ("solar(-|$)", "Solar releases have been built on other labs' base models (Solar 10.7B "
                    "from Mistral 7B weights, Solar Pro on Phi-3), so a given release's lineage "
                    "is not established by its name"),
@@ -197,7 +197,7 @@ VENDOR_FAMILIES = {
     "zai-org": "glm", "thudm": "glm", "minimax": "minimax", "minimaxai": "minimax",
     "bytedance-seed": "seed", "bytedance": "seed", "amazon": "nova", "tencent": "hunyuan",
     "poolside": "laguna", "inclusionai": "ling", "xiaomi": "mimo", "inception": "inception",
-    "microsoft": "microsoft",
+    "microsoft": "microsoft", "cognition": "swe",
 }
 
 
@@ -235,9 +235,10 @@ def _split(model: str) -> tuple[list[str], str]:
 
 def _named(tail: str) -> set[str]:
     """The labs an id names: each name that no other letter touches, as in qwen3, -1qwen,
-    -r1qwen, -4xqwen, @qwen and k3max. Not in a longer word: seedling names no lab."""
+    -r1qwen, @qwen and k3max, or none but a size's: -4xqwen, -32bqwen. Not in a longer word:
+    seedling names no lab. Nor is k32 k3."""
     names = "|".join(map(re.escape, LINEAGE_TOKENS))
-    return {LINEAGE_TOKENS[n] for n in re.findall(rf"(?:(?<![a-z])|(?<=\dx))({names})(?:(?<=\d)|(?![a-z]))", tail)}
+    return {LINEAGE_TOKENS[n] for n in re.findall(rf"(?:(?<![a-z])|(?<=\d[a-z]))({names})(?:(?<=\d)(?!\d)|(?<=[a-z])(?![a-z]))", tail)}
 
 
 def _second(tail: str) -> set[str]:
@@ -246,11 +247,11 @@ def _second(tail: str) -> set[str]:
 
 def classify(model: str) -> tuple[str, str]:
     """(family, why) for one model id. family is concrete, ROUTED, or UNKNOWN."""
+    if not str(model).isascii():             # as it was given: casefold() makes "ss" of one letter
+        return UNKNOWN, "a character outside ASCII, which may hide a name or a number"
     vendors, tail = _split(model)
     if tail in ROUTED_ALIASES:
         return ROUTED, "a routed alias"
-    if not norm(model).isascii():
-        return UNKNOWN, "a character outside ASCII, which may hide a name or a number"
     for v in vendors:                        # every path segment, not only the first
         if v in UNRESOLVABLE_VENDORS:
             return UNKNOWN, UNRESOLVABLE_VENDORS[v]
@@ -260,10 +261,11 @@ def classify(model: str) -> tuple[str, str]:
     fam = next((f for pat, f in MODEL_FAMILIES if re.match(pat, tail)), UNKNOWN)
     if fam == UNKNOWN:
         return UNKNOWN, "not in MODEL_FAMILIES"
-    others = sorted(_named(tail) - {fam} - _second(tail))
+    own = {fam} | _second(tail)
+    others = sorted(_named(tail) - own)
     if others:
         return UNKNOWN, f"names two lineages ({fam} and {', '.join(others)}): a joint or derived model"
-    vf = sorted({VENDOR_FAMILIES[v] for v in vendors if v in VENDOR_FAMILIES and VENDOR_FAMILIES[v] != fam})
+    vf = sorted({VENDOR_FAMILIES[v] for v in vendors if v in VENDOR_FAMILIES and VENDOR_FAMILIES[v] not in own})
     if vf:
         return UNKNOWN, f"vendor path {'/'.join(vendors)} is {', '.join(vf)}; the model line is {fam}"
     return fam, "pinned"
@@ -633,7 +635,7 @@ class Op:
                     f"job {verifies!r} names harness {target.get('harness')!r}, which is not in "
                     f"the roster; what produced it cannot be established.")
             tres = resolve(th)
-            if norm(target.get("family", "")) != tres.family or \
+            if norm(target.get("family", "")) != tres.family or set(target.get("also") or ()) != tres.also or \
                     tuple(target.get("argv") or ()) != th.argv:
                 raise RecordMismatchError(
                     f"job {verifies!r} records family={target.get('family')!r} but its harness "

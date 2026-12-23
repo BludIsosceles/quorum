@@ -105,11 +105,11 @@ one family with Nova (`nova`).
 **A name prefix cannot establish lineage**, so the leading name is necessary but not sufficient:
 - **Joint or derived models are refused.** If any other part of the id names a different
   lab, the id is unknown: `mistral-nemotron`, `llama-3.1-nemotron-…`,
-  `deepseek-r1-distill-qwen-…`. A name counts beside a digit or a sign (`gpt-5-1qwen`,
-  `r1qwen`; v0.4), and not inside a longer word (`seedling`).
+  `deepseek-r1-distill-qwen-…`. A name counts beside a digit, a sign or a size (`gpt-5-1qwen`,
+  `r1qwen`, `32bqwen`; v0.4), and not inside a longer word (`seedling`).
 - **An id with a character outside ASCII is unknown** (v0.4): it may hide a name or a number.
 - **The vendor must agree.** A known vendor serving another lab's model line (say
-  `nvidia/<qwen fine-tune>`) is unknown.
+  `nvidia/<qwen fine-tune>`) is unknown. Cognition is one since v0.4.
 - **`stealth` anywhere in the vendor path is unknown.** The lab is undisclosed.
 - **Solar is unknown.** Its releases have been built on other labs' bases.
 - **Only vouched-for lineages get an entry.** Anything else stays unknown until someone who

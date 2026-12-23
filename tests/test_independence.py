@@ -203,10 +203,20 @@ def derived_and_joint_ids_are_unknown(root):
 
 def swe_2_1_counts_with_two_labs(root):
     for m in ("swe-2.1", "swe-2-1", "SWE-2.1", "swe-2-1-max", "swe-2.1-max", "swe-2.1-high", "cognition/swe-2.1", "swe-2-1-20261124", "swe-2.1:free", "swe-2.1+x",
-              "swe-2.1.0", "swe-2-1-0", "swe-2-1-0-max", "swe-2.1-32b", "swe-2-1-8b-high", "swe-2-1-2026-11-24", "swe-2-1-1124", "swe-2-1-11-24", "swe-2.1.3", "swe-2-1-3", "swe-2_1_3-max", "swe-2.1x", "swe-2-1x", "swe-2.1.", "swe-2-1.max"):
+              "swe-2.1.0", "swe-2-1-0", "swe-2-1-0-max", "swe-2.1-32b", "swe-2-1-8b-high", "swe-2-1-2026-11-24", "swe-2-1-1124", "swe-2-1-11-24", "swe-2.1.3", "swe-2-1-3", "swe-2_1_3-max", "swe-2.1.", "swe-2-1.max"):
         assert quorum.classify(m) == ("k3", "pinned") and quorum.also(m) == {"swe"}, (m, quorum.classify(m), quorum.also(m))
     for m in ("kimi-code/k3", "swe-2", "swe-1-7", "swe-2.12", "gpt-6-astra", "x/y"):
         assert quorum.also(m) == set(), (m, quorum.also(m))
+    for m in ("swe-2.1x", "swe-2-1x", "swe-2.1qwen", "swe-2-1qwen3-max", "SWE-2_1m", "cognition/swe-2.1foo:free"):      # a letter run onto it
+        f, why = quorum.classify(m); assert f == UNKNOWN and "a letter run onto its version" in why, (m, f, why)
+    for m in ("swe-2.1x", "stealth/swe-2.1", "openai/swe-2.1", "swe-2.1-qwen3"):                                       # no family, no second lab
+        assert quorum.model_family(m) == UNKNOWN and quorum.also(m) == set(), (m, quorum.classify(m), quorum.also(m))
+
+def a_lab_named_after_a_digit_is_seen(root):
+    for m, two in (("amazon/ergo-1-0qwen", "nova and qwen"), ("gpt-5-1qwen", "openai and qwen"), ("glm-5-2claude3", "glm and anthropic"), ("deepseek-r1-0llama", "deepseek and meta"), ("swe-2-1-3qwen", "k3 and qwen")):
+        f, why = quorum.classify(m); assert f == UNKNOWN and two in why, (m, f, why)
+    for m, fam in (("gpt-6-1m", "openai"), ("glm-4-5v", "glm"), ("gemma-4-26b-a4b-it", "gemini"), ("qwen3-4b", "qwen"), ("swe-2-1-32b", "k3")):
+        assert quorum.model_family(m) == fam, (m, quorum.classify(m))
 
 def swe_lanes():
     for n, fam, m in (("swe21", "k3", "swe-2-1-max"), ("swe21b", "swe", "swe-2.1-high"), ("swe2", "swe", "swe-2-max"), ("moon", "k3", "kimi-code/k3")):
@@ -226,10 +236,13 @@ def swe_2_1_checks_neither_of_its_labs(root):
     refuses(SameFamilyError, lambda: o.dispatch("v", "x", "swe2", verifies="s"), "SWE-2 dispatched on SWE-2.1's work")
     refuses(SameFamilyError, lambda: o.dispatch("v", "x", "moon", verifies="s"), "Kimi dispatched on SWE-2.1's work")
     o.dispatch("v", "x", "a", verifies="s", min_bytes=1)
-    o.dispatch("s2", "x", "swe2", min_bytes=1)                           # the summary names both labs, so nobody counts two families
+    o.dispatch("s2", "x", "swe2", min_bytes=1)
+    refuses(SameFamilyError, lambda: o.dispatch("v2", "x", "swe21b", verifies="s2"), "SWE-2.1 dispatched on SWE-2's work")
+    #                                                                      the summary names both labs, so nobody counts two families
     used = next(l for l in o.summary().splitlines() if "families used" in l)
     assert o.jobs["s"]["family"] == "k3" and o.jobs["s"]["also"] == ["swe"] and o.jobs["v"]["also"] == [], o.jobs["s"]
     assert used.strip() == "families used: worker=['k3 and swe', 'stuba', 'swe']", used
+    del o.jobs["w"]["also"]; assert "'stuba'" in o.summary()             # a job recorded before v0.4 has no such entry
 
 def swe_2_1_is_of_an_overseers_lab_twice(root):
     swe_lanes()
@@ -247,6 +260,8 @@ def a_shared_lab_is_named_and_not_suggested(root):
         assert ("'moon'" in offered) == (b == "devin") and "'swe21'" not in offered and "'swe2'" not in offered and "'devin'" not in offered, said
     try: vet(ROSTER["swe21"], ROSTER["devin"], overseer="qwen")
     except SameFamilyError as e: assert "'agy'" in str(e) and "'qoder'" not in str(e), f"suggests the overseer's family: {e}"
+    try: vet(ROSTER["qoder"], ROSTER["qoder"], overseer="swe")
+    except SameFamilyError as e: assert "'moon'" in str(e) and "'agy'" in str(e) and not any(f"'{x}'" in str(e) for x in ("swe21", "swe21b", "swe2", "devin")), f"suggests a lane of the overseer's lab: {e}"
     try: vet(ROSTER["moon"], ROSTER["moon"])
     except SameFamilyError as e: assert "both count" not in str(e), e
 
@@ -254,7 +269,7 @@ def no_other_swe_version_moves(root):
     for m in ("swe", "swe-1", "swe-1.5", "swe-1-7", "swe-1.7-lightning", "swe-2", "swe-2-max", "swe-2-high", "swe-2-2", "swe-2.2", "swe-2.5",
               "swe-21", "swe-2.12", "swe-2-12", "swe-2-1124", "swe-2-20261124", "swe-1.2.1", "swe-12-1", "swe-3", "swe-3-max"):
         assert quorum.classify(m) == ("swe", "pinned"), (m, quorum.classify(m))
-    for m in ("swe-2.2x", "swe-max", "swe2.1"):
+    for m in ("swe-2.2x", "swe-1.5x", "swe-max", "swe2.1"):
         assert quorum.classify(m) == (UNKNOWN, "not in MODEL_FAMILIES"), (m, quorum.classify(m))
     f, why = quorum.classify("swe-2.1-qwen3"); assert f == UNKNOWN and "k3 and qwen" in why, (f, why)
 
@@ -262,8 +277,9 @@ def a_version_reads_the_same_with_dots_or_dashes(root):
     def forms(m): return {m, m.replace(".", "-"), re.sub(r"(?<=\d)-(?=\d)", ".", m), m.replace("-", "_"), m.upper()}
     for v in ("1", "1.5", "1.7", "2", "2.0", "2.1", "2.1.0", "2.1.1", "2.1.3", "2.1.12", "2.2", "2.10", "2.12", "3", "3.1"):
         for m in (f"swe-{v}", f"swe-{v}-max", f"cognition/swe-{v}:free"):
-            fams = {f: quorum.model_family(f) for f in forms(m)}
-            assert len(set(fams.values())) == 1, f"one version, two families: {fams}"
+            fams = {f: (quorum.model_family(f), quorum.also(f)) for f in forms(m)}
+            want = ("k3", {"swe"}) if v.split(".")[:2] == ["2", "1"] else ("swe", set())
+            assert all(x == want for x in fams.values()), f"{v}: {want} expected of every spelling: {fams}"
     for m in FLEET:                                                      # of every pin: one family, or that and unknown, which is refused
         fams = {f: quorum.model_family(f) for f in forms(m)}
         assert len(set(fams.values()) - {UNKNOWN}) <= 1, f"one id, two families: {fams}"
@@ -506,6 +522,7 @@ for n, f in [
     ("one lab is one family",                       lab_rule_merges),
     ("joint and derived ids are unknown",           derived_and_joint_ids_are_unknown),
     ("SWE-2.1 counts with two labs",                swe_2_1_counts_with_two_labs),
+    ("a lab named after a digit is seen",           a_lab_named_after_a_digit_is_seen),
     ("SWE-2.1 checks neither of its labs",          swe_2_1_checks_neither_of_its_labs),
     ("SWE-2.1 under an overseer of either lab",     swe_2_1_is_of_an_overseers_lab_twice),
     ("a shared lab is named, and not suggested",    a_shared_lab_is_named_and_not_suggested),

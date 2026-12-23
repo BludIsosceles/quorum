@@ -93,8 +93,9 @@ of it, 2.1.3 say, would count with it.
 - **What that leaves open,** as an exception to "never splits": every other SWE version is `swe` alone,
   SWE-1.7 and SWE-2 among them, though Cognition names Kimi as their base too. quorum allows a pairing of
   either with Kimi; do not lean on one.
-- **`classify()` gives one family,** so ask `vet()`, not whether two families differ. And when the work is
-  SWE-2.1's, give `vet()` or `--check` the lane: the bare word `k3` cannot say that it is Cognition's too.
+- **`classify()` gives one family,** so ask `vet()`, not whether two families differ. And give it the lane, where
+  the work is SWE-2.1's. **A bare word stands for one lab:** `k3` lets SWE-2 check that work, and `swe` lets
+  Kimi. The same holds of `overseer`. With only the words to give, ask twice, once with each.
 - A lane that pins SWE-2.1 may be labelled `k3` or `swe`. It resolves `k3` either way.
 
 New in the table with it: Gemini Helium, whose id has no version (`gemini`), and Amazon's Ergo, which is

@@ -165,6 +165,7 @@ ALSO: list[tuple[str, str]] = [(_SWE_2_1, "swe")]
 
 # Ids whose family cannot be established however the table grows. Checked first.
 UNRESOLVABLE: list[tuple[str, str]] = [
+    ("swe-2[-.]1[a-z]", "SWE-2.1 with a letter run onto its version is no id this table knows"),
     ("solar(-|$)", "Solar releases have been built on other labs' base models (Solar 10.7B "
                    "from Mistral 7B weights, Solar Pro on Phi-3), so a given release's lineage "
                    "is not established by its name"),
@@ -235,7 +236,7 @@ def _split(model: str) -> tuple[list[str], str]:
 def _token_family(tok: str) -> str | None:
     if tok in LINEAGE_TOKENS:
         return LINEAGE_TOKENS[tok]
-    base = re.sub(r"\d.*$", "", tok)          # qwen3 -> qwen
+    base = re.sub(r"^\d+|\d.*$", "", tok)     # qwen3, 1qwen -> qwen
     return LINEAGE_TOKENS.get(base) if base else None
 
 
@@ -273,7 +274,9 @@ def model_family(model: str) -> str:
 
 
 def also(model: str) -> frozenset[str]:
-    """The families a model counts with besides its own: see ALSO."""
+    """The families a model counts with besides its own: see ALSO. None where that is not known."""
+    if model_family(model) in (ROUTED, UNKNOWN):
+        return frozenset()
     return frozenset(f for pat, f in ALSO if re.match(pat, _split(model)[1]))
 
 
@@ -696,7 +699,7 @@ class Op:
         lines = [f"\n{self.opid} — {len(self.jobs)} dispatch(es)", "=" * 62]
         fams: dict[str, set] = {}
         for j in self.jobs.values():
-            fams.setdefault(j["role"], set()).add(" and ".join([j["family"], *j["also"]]))      # one lane
+            fams.setdefault(j["role"], set()).add(" and ".join([j["family"], *j.get("also", [])]))      # one lane
             flag = "BLOCKED" if j["blocked"] else "ok     "
             v = f"  verifies {j['verifies']}" if j["verifies"] else ""
             lines.append(f"  {flag} {j['label']:<22} {j['harness']:<15} "

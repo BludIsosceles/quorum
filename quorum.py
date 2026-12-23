@@ -185,7 +185,7 @@ LINEAGE_TOKENS = {
     "mercury": "inception", "seed": "seed", "doubao": "seed", "nova": "nova", "solar": "solar",
     "hunyuan": "hunyuan", "laguna": "laguna", "ling": "ling", "mimo": "mimo", "phi": "microsoft",
     "ergo": "nova", r"hy\d": "hunyuan",
-    "swe": "swe",
+    "swe": "swe", _SWE_2_1: "k3",           # so 2.1 names both of its labs, wherever it stands
 }
 
 # Vendor namespaces (OpenRouter / NIM style) whose models come from one lab. A known

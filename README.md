@@ -94,8 +94,8 @@ merges or refuses, never splits.
 family is Kimi's, `k3`, and `vet()` still counts it with Cognition's other SWE models: it may check GPT,
 Gemini, Qwen or GLM, and never Kimi or another SWE, nor they it. **Up to v0.3 quorum passed it as an
 independent check on its own base.** The rule is for 2.1 alone, since the next SWE may have another base; a patch
-of it, 2.1.3 say, would count with it. An id with anything but a separator right after the 2.1
-(`swe-2.1x`, `swe-2.1@y`) is unknown.
+of it, 2.1.3 say, would count with it. An id that runs anything but a separator onto the 2.1 (`swe-2.1x`,
+`swe-2.1@y`) is unknown, and so is another SWE under a path that names 2.1.
 - **What that leaves open,** as an exception to "never splits": every other SWE version is `swe` alone,
   SWE-1.7 and SWE-2 among them, though Cognition names Kimi as their base too. quorum allows a pairing of
   either with Kimi; do not lean on one.

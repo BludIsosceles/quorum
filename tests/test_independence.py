@@ -129,7 +129,7 @@ def every_line_of_the_table_is_a_name_too(root):
     """A line that the table resolves and that nothing would see in another lab's id lets that id check its own kin."""
     left = [p for p, _ in MODEL_FAMILIES]
     for m in ("qwen3-8b", "kimi-k2.6", "k3", "glm-5.3", "deepseek-v4", "minimax-m2", "gemini-4-neon", "gemini-helium", "gemma-4", "diffusiongemma-1", "swe-2.1", "swe-2", "claude-opus-5-6", "opus",
-              "sonnet", "haiku", "fable", "gpt-oss-120b", "gpt-6-astra", "codex", "grok-4.7", "llama-4", "muse-1", "nemotron-3", "mistral-3", "mercury-2", "seed-2", "doubao-2", "nova-pro", "ergo-1.0", "hy4",
+              "sonnet", "haiku", "fable", "gpt-oss-120b", "gpt-6-astra", "codex", "grok-4.7", "llama-4", "muse-1", "nemotron-3", "mistral-3", "mercury-2", "seed-2", "doubao-2", "nova-pro", "ergo-1.0", "hy4", "hy5",
               "hy3-pro", "hunyuan-t1", "laguna-1", "ling-3", "mimo-2"):
         pat, fam = next((p, f) for p, f in MODEL_FAMILIES if re.match(p, m)); left = [p for p in left if p != pat]
         labs = {fam, *quorum.also(m)}; other = "gpt-5" if fam != "openai" else "qwen3"
@@ -272,6 +272,12 @@ def two_pins_that_only_fold_alike_are_two(root):
             r = resolve(Harness("x", quorum.classify(b)[0], ["x", "-m", pins[0], "-m", pins[1]], True, True, "free")); assert r.family == UNKNOWN and "several models" in r.why, (pins, r)
         r = resolve(Harness("x", quorum.classify(b)[0], ["x", "-m", a, "-m", a], True, True, "free")); assert r.family == UNKNOWN and "outside ASCII" in r.why, (a, r)
     r = resolve(Harness("x", "qwen", ["x", "-m", "Qwen3_8b", "-m", "qwen3-8b"], True, True, "free")); assert r.family == "qwen", r      # capitals and "_" are no other model
+
+def swe_2_1_named_elsewhere_names_kimi(root):
+    for m in ("swe-2.1/swe-2", "SWE-02_01-max/swe-2:free", "somehost/my-swe-2-1/swe-1.7", "swe-2-from-swe-2.1", "swe-3+swe-2-1-3"):
+        f, why = quorum.classify(m); assert f == UNKNOWN and "two lineages (swe and k3)" in why, (m, f, why)
+    for m, fam in (("swe-2.1/swe-2.1-max", "k3"), ("swe-2.12/swe-2", "swe"), ("swe-2/swe-2.12", "swe")):
+        assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
 
 def an_id_outside_ascii_is_unknown(root):
     for m in ("swe-2.1\u03b2", "swe-\uff12.\uff11", "swe-\u0662.\u0661-max", "gpt-5-\u0431", "qwen3\u20118b", "c\u043egnition/swe-2.1", "\uff47pt-5",
@@ -626,6 +632,7 @@ for n, f in [
     ("every line of the table is a name too",       every_line_of_the_table_is_a_name_too),
     ("a firm's name counts in the path alone",      a_firms_name_counts_as_a_part_of_the_path_alone),
     ("two pins that only fold alike are two",       two_pins_that_only_fold_alike_are_two),
+    ("SWE-2.1 named elsewhere names Kimi",          swe_2_1_named_elsewhere_names_kimi),
     ("an id outside ASCII is unknown",              an_id_outside_ascii_is_unknown),
     ("cognition is a vendor that must agree",       cognition_is_a_vendor_that_must_agree),
     ("Helium and Ergo check none of their kin",     helium_and_ergo_check_no_kin),

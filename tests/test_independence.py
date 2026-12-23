@@ -213,12 +213,15 @@ def swe_2_1_counts_with_two_labs(root):
     for m in ("swe-2.1x", "stealth/swe-2.1", "openai/swe-2.1", "swe-2.1-qwen3"):                                       # no family, no second lab
         assert quorum.model_family(m) == UNKNOWN and quorum.also(m) == set(), (m, quorum.classify(m), quorum.also(m))
 
-def a_lab_named_after_a_digit_is_seen(root):
+def a_lab_named_anywhere_is_seen(root):
     for m, two in (("amazon/ergo-1-0qwen", "nova and qwen"), ("gpt-5-1qwen", "openai and qwen"), ("glm-5-2claude3", "glm and anthropic"), ("deepseek-r1-0llama", "deepseek and meta"), ("swe-2-1-3qwen", "k3 and qwen"),
                    ("gpt-5-10qwen", "openai and qwen"), ("gpt-5-1qwen3", "openai and qwen"), ("gpt-5-1k3", "openai and k3"), ("swe-2-10k3", "swe and k3"), ("deepseek-r1qwen", "deepseek and qwen"),
-                   ("gpt-5-v1qwen", "openai and qwen"), ("gpt-5-1@qwen", "openai and qwen"), ("qwen3-8b(llama)", "qwen and meta"), ("glm-5-[kimi]", "glm and k3"), ("mistral-large-4xqwen", "mistral and qwen"), ("gpt-6-12xllama3", "openai and meta"), ("minimax-m2k3max", "minimax and k3"), ("glm-5-k3thinking", "glm and k3"), ("deepseek-r1-32bqwen", "deepseek and qwen"), ("gpt-5-70bllama3", "openai and meta")):
+                   ("gpt-5-v1qwen", "openai and qwen"), ("gpt-5-1@qwen", "openai and qwen"), ("qwen3-8b(llama)", "qwen and meta"), ("glm-5-[kimi]", "glm and k3"), ("mistral-large-4xqwen", "mistral and qwen"), ("gpt-6-12xllama3", "openai and meta"), ("minimax-m2k3max", "minimax and k3"), ("glm-5-k3thinking", "glm and k3"), ("deepseek-r1-32bqwen", "deepseek and qwen"), ("gpt-5-70bllama3", "openai and meta"),
+                   ("gpt-5-4bitqwen", "openai and qwen"), ("deepseek-r1-16gbqwen", "deepseek and qwen"), ("swe-2.1.0maxqwen", "k3 and qwen"), ("GPT-5-MaxKimi", "openai and k3"), ("glm-5-kimiko", "glm and k3"), ("gpt-5-seedling", "openai and ling, seed"), ("qwen3-multilingual", "qwen and ling"), ("gpt-5-maxk3", "openai and k3"),
+                   ("kimi-code/swe-2", "swe and k3"), ("kimi-code/qwen3-72b", "qwen and k3"), ("qwen3/gpt-5", "openai and qwen"), ("somehost/My-Qwen/glm-5:free", "glm and qwen"), ("swe-agent/claude-opus-5", "anthropic and swe"), ("openrouter/x.gemini/llama-4", "meta and gemini")):
         f, why = quorum.classify(m); assert f == UNKNOWN and two in why, (m, f, why)
-    for m, fam in (("gpt-6-1m", "openai"), ("glm-4-5v", "glm"), ("gemma-4-26b-a4b-it", "gemini"), ("qwen3-4b", "qwen"), ("swe-2-1-32b", "k3"), ("claude-opus-5-6[1m]", "anthropic"), ("glm-5-kimiko", "glm"), ("gpt-5-seedling", "openai"), ("gpt-5-xqwen", "openai"), ("gpt-5-maxkimi", "openai"), ("gpt-5-1maxkimi", "openai"), ("glm-5-k32", "glm"), ("glm-5-k30-max", "glm")):
+    for m, fam in (("gpt-6-1m", "openai"), ("glm-4-5v", "glm"), ("gemma-4-26b-a4b-it", "gemini"), ("qwen3-4b", "qwen"), ("swe-2-1-32b", "k3"), ("claude-opus-5-6[1m]", "anthropic"), ("glm-5-k32", "glm"), ("glm-5-k30-max", "glm"),
+                   ("kimi-code/k3", "k3"), ("kimi-code/swe-2.1", "k3"), ("swe-host/kimi-code/swe-2.1", "k3"), ("somehost/gpt-5", "openai"), ("deepseek-ai/deepseek-v4", "deepseek"), ("google/diffusiongemma-26b", "gemini"), ("k30-host/gpt-5", "openai")):
         assert quorum.model_family(m) == fam, (m, quorum.classify(m))
 
 def an_id_outside_ascii_is_unknown(root):
@@ -229,9 +232,12 @@ def an_id_outside_ascii_is_unknown(root):
 def cognition_is_a_vendor_that_must_agree(root):
     for m in ("cognition/qwen3-72b", "cognition/gpt-6-astra", "Cognition/kimi-k3:free"):
         f, why = quorum.classify(m); assert f == UNKNOWN and "vendor path cognition is swe" in why, (m, f, why)
+    for m, says in (("z.ai/qwen3-8b", "vendor path z-ai is glm"), ("X.AI/gpt-5", "vendor path x-ai is grok"), ("somehost/z.ai/kimi-k3", "vendor path somehost/z-ai is glm")):
+        f, why = quorum.classify(m); assert f == UNKNOWN and says in why, (m, f, why)
+    assert quorum.classify("z.ai/glm-5.3") == ("glm", "pinned") == quorum.classify("z_ai/glm-5.3")
     for m, fam in (("cognition/swe-2.1", "k3"), ("cognition/swe-2-1-max:free", "k3"), ("cognition/swe-2", "swe"), ("Cognition/SWE-1.7", "swe")):
         assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
-    f, why = quorum.classify("qwen/swe-2.1"); assert f == UNKNOWN and "vendor path qwen is qwen" in why, (f, why)
+    f, why = quorum.classify("openai/swe-2.1"); assert f == UNKNOWN and "vendor path openai is openai; the model line is k3" in why, (f, why)
 
 def helium_and_ergo_check_no_kin(root):
     for n, fam, m in (("he", "gemini", "google/gemini-helium"), ("ne", "gemini", "google/gemini-4-neon"), ("gem", "gemini", "google/gemma-4-31b-it"), ("ergo", "nova", "amazon/ergo-1.0"), ("nova", "nova", "amazon/nova-pro-v1")):
@@ -267,6 +273,9 @@ def swe_2_1_checks_neither_of_its_labs(root):
     assert used.strip() == "families used: worker=['k3 and swe', 'stuba', 'swe']", used
     del o.jobs["w"]["also"]; assert "'stuba'" in o.summary()             # a job recorded before v0.4 has no such entry
     for wrong in ([], ["k3"], ["swe", "qwen"], None): refuses(RecordMismatchError, lambda: o.dispatch("v3", "x", "a", verifies="s") if o.jobs["s"].update(also=wrong) is None else 0, f"a record whose second lab is {wrong}")
+    assert "'k3'" in o.summary()                                         # and one of None is summed up as none
+    try: o.dispatch("v3", "x", "a", verifies="s")
+    except RecordMismatchError as e: assert "also=None" in str(e) and "now resolves to 'k3 and swe'" in str(e), e
     o.jobs["s"]["also"] = ["swe"]; o.jobs["s"]["family"] = "swe"; refuses(RecordMismatchError, lambda: o.dispatch("v3", "x", "a", verifies="s"), "SWE-2.1's job as v0.3 recorded it")
 
 def swe_2_1_is_of_an_overseers_lab_twice(root):
@@ -308,6 +317,8 @@ def a_version_reads_the_same_with_dots_or_dashes(root):
     for m in FLEET:                                                      # of every pin: one family, or that and unknown, which is refused
         fams = {f: quorum.model_family(f) for f in forms(m)}
         assert len(set(fams.values()) - {UNKNOWN}) <= 1, f"one id, two families: {fams}"
+    for m, want in (("google/gemini-helium", "gemini"), ("google/gemini-helium-20261218", "gemini"), ("amazon/ergo-1.0", "nova"), ("amazon/ergo-1.0-max:free", "nova")):
+        for f in forms(m): assert quorum.model_family(f) == want, (f, quorum.classify(f))
 
 def swe_2_1_may_be_labelled_by_either_lab(root):
     lane = lambda label, m="swe-2-1-max": resolve(Harness("devin", label, ["devin", "--model", m], False, True, "free"))
@@ -555,7 +566,7 @@ for n, f in [
     ("one lab is one family",                       lab_rule_merges),
     ("joint and derived ids are unknown",           derived_and_joint_ids_are_unknown),
     ("SWE-2.1 counts with two labs",                swe_2_1_counts_with_two_labs),
-    ("a lab named after a digit is seen",           a_lab_named_after_a_digit_is_seen),
+    ("a lab named anywhere is seen",               a_lab_named_anywhere_is_seen),
     ("an id outside ASCII is unknown",              an_id_outside_ascii_is_unknown),
     ("cognition is a vendor that must agree",       cognition_is_a_vendor_that_must_agree),
     ("Helium and Ergo check none of their kin",     helium_and_ergo_check_no_kin),

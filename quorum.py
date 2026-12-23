@@ -230,15 +230,15 @@ def pinned_models(argv) -> list[str]:
 
 def _split(model: str) -> tuple[list[str], str]:
     parts = norm(model).split("/")
-    return parts[:-1], parts[-1]
+    return [p.replace(".", "-") for p in parts[:-1]], parts[-1]                # z.ai is z-ai
 
 
-def _named(tail: str) -> set[str]:
-    """The labs an id names: each name that no other letter touches, as in qwen3, -1qwen,
-    -r1qwen, @qwen and k3max, or none but a size's: -4xqwen, -32bqwen. Not in a longer word:
-    seedling names no lab. Nor is k32 k3."""
-    names = "|".join(map(re.escape, LINEAGE_TOKENS))
-    return {LINEAGE_TOKENS[n] for n in re.findall(rf"(?:(?<![a-z])|(?<=\d[a-z]))({names})(?:(?<=\d)(?!\d)|(?<=[a-z])(?![a-z]))", tail)}
+def _named(model: str) -> set[str]:
+    """The labs whose name stands anywhere in an id: in its path, beside a digit or a sign, or in
+    a longer word. That is too wide at times (multilingual has ling in it), and too wide is the
+    harmless way to be wrong. But k32 is not k3."""
+    return {lab for name, lab in LINEAGE_TOKENS.items()
+            if re.search(name + (r"(?!\d)" if name[-1].isdigit() else ""), norm(model))}
 
 
 def _second(tail: str) -> set[str]:
@@ -262,7 +262,7 @@ def classify(model: str) -> tuple[str, str]:
     if fam == UNKNOWN:
         return UNKNOWN, "not in MODEL_FAMILIES"
     own = {fam} | _second(tail)
-    others = sorted(_named(tail) - own)
+    others = sorted(_named(model) - own)
     if others:
         return UNKNOWN, f"names two lineages ({fam} and {', '.join(others)}): a joint or derived model"
     vf = sorted({VENDOR_FAMILIES[v] for v in vendors if v in VENDOR_FAMILIES and VENDOR_FAMILIES[v] not in own})
@@ -638,8 +638,8 @@ class Op:
             if norm(target.get("family", "")) != tres.family or set(target.get("also") or ()) != tres.also or \
                     tuple(target.get("argv") or ()) != th.argv:
                 raise RecordMismatchError(
-                    f"job {verifies!r} records family={target.get('family')!r} but its harness "
-                    f"{th.name} now resolves to {tres.family!r} ({tres.why}); the record and the "
+                    f"job {verifies!r} records family={target.get('family')!r}, also={target.get('also')!r} but its "
+                    f"harness {th.name} now resolves to {' and '.join([tres.family, *sorted(tres.also)])!r} ({tres.why}); the record and the "
                     f"roster disagree, so independence cannot be established.")
             outp = pathlib.Path(target.get("output", ""))
             if not target.get("sha") or not outp.is_file() or self._sha(outp) != target["sha"]:
@@ -705,7 +705,7 @@ class Op:
         lines = [f"\n{self.opid} — {len(self.jobs)} dispatch(es)", "=" * 62]
         fams: dict[str, set] = {}
         for j in self.jobs.values():
-            fams.setdefault(j["role"], set()).add(" and ".join([j["family"], *j.get("also", [])]))      # one lane
+            fams.setdefault(j["role"], set()).add(" and ".join([j["family"], *(j.get("also") or ())]))      # one lane
             flag = "BLOCKED" if j["blocked"] else "ok     "
             v = f"  verifies {j['verifies']}" if j["verifies"] else ""
             lines.append(f"  {flag} {j['label']:<22} {j['harness']:<15} "

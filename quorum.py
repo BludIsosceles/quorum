@@ -134,9 +134,9 @@ ROUTED_ALIASES = {"auto", "ultimate", "performance", "efficient", "lite", "sonus
 
 # SWE-2.1 however its id goes on: an effort, a date, a patch number. Not 2.12, not 2.2.
 _SWE_2_1 = r"swe-0*2[-.]+0*1(?!\d)"
-# The same as a name inside another id, in any spelling: swe2.1, swe.2.1, swe--2.1. _named()
-# asks of every name that ends in a figure that no other figure follow.
-_SWE_2_1_NAMED = r"swe[^a-z0-9]*0*2[^a-z0-9]+0*1"
+# The same as a name inside another id, in any spelling: swe2.1, swe.2.1, swe--2.1, swe-v2.1.
+# _named() asks of every name that ends in a figure that no other figure follow.
+_SWE_2_1_NAMED = r"swe[^0-9]*0*2[^a-z0-9]+0*1"
 
 MODEL_FAMILIES: list[tuple[str, str]] = [
     ("qwen\\d[\\d.]*(?=[-:_+]|$)", "qwen"),
@@ -186,9 +186,12 @@ LINEAGE_TOKENS = {
     "minimax": "minimax", "gemini": "gemini", "gemma": "gemini", "diffusiongemma": "gemini",
     "claude": "anthropic", "opus": "anthropic", "sonnet": "anthropic", "haiku": "anthropic",
     "fable": "anthropic", "gpt": "openai", "codex": "openai", "grok": "grok", "llama": "meta",
-    r"(?<![a-z\d])o[134](?![a-z\d])": "openai",             # o1, o3, o4 as a part of their own: turbo1 is no o1
-    "muse": "meta", "nemotron": "nemotron", "minitron": "nemotron", "mistral": "mistral", "mixtral": "mistral",
+    r"(?<![a-z\d])o[134](?!\d)": "openai",                  # o1, o3-mini, o4mini; turbo1 is no o1
+    "muse": "meta", "minitron": "nemotron", "mistral": "mistral", "mixtral": "mistral",
+    "nemo": "nemotron",                                      # Nemotron; and Mistral NeMo, which Mistral trained with NVIDIA
     "ministral": "mistral", "devstral": "mistral", "codestral": "mistral", "magistral": "mistral", "pixtral": "mistral", "voxtral": "mistral",
+    "mathstral": "mistral", "k2": "k3", "moonlight": "k3", "tongyi": "qwen", "codegeex": "glm", "abab": "minimax", "learnlm": "gemini",
+    "lyria": "gemini", "titan": "nova", r"ui[-.]tars": "seed", r"hy[-.]mt": "hunyuan",
     "mercury": "inception", "seed": "seed", "doubao": "seed", "nova": "nova", "solar": "solar",
     "hunyuan": "hunyuan", "laguna": "laguna", "ling": "ling", "mimo": "mimo", "phi": "microsoft",
     "ergo": "nova", r"hy\d": "hunyuan",
@@ -206,7 +209,8 @@ VENDOR_FAMILIES = {
     "bytedance-seed": "seed", "bytedance": "seed", "amazon": "nova", "tencent": "hunyuan",
     "poolside": "laguna", "inclusionai": "ling", "xiaomi": "mimo", "inception": "inception",
     "microsoft": "microsoft", "cognition": "swe", "cognition-ai": "swe",
-    "xai-org": "grok", "moonshot": "k3", "zhipuai": "glm",                 # other names of three above
+    "xai-org": "grok", "moonshot": "k3", "zhipuai": "glm", "zhipu": "glm",      # from here, other names of firms above
+    "facebook": "meta", "meta-ai": "meta", "deepmind": "gemini", "inceptionlabs": "inception",
 }
 
 
@@ -217,10 +221,10 @@ def norm(family: str) -> str:
 
 
 # Spellings a CLI might read as a model flag that this parser does not take apart
-# ("-mKimi-K3", "--model Kimi-K3" as one element, "--modelX"). -m=X and --model=X ARE
+# ("-mKimi-K3", "--model Kimi-K3" as one element, "--modelX", "-vm"). -m=X and --model=X ARE
 # parsed, before this check. Rather than guess which spelling the CLI honours, an
 # unparsed one makes the pin ambiguous.
-UNPARSED_PIN = re.compile(r"^(-m[^=\s]|-m\s|--model[^=\s]|--model\s)")
+UNPARSED_PIN = re.compile(r"^(-m[^=\s]|-m\s|--model[^=\s]|--model\s|-[A-Za-z]{1,3}m$)")
 
 
 def pinned_models(argv) -> list[str]:
@@ -266,6 +270,8 @@ def classify(model: str) -> tuple[str, str]:
     """(family, why) for one model id. family is concrete, ROUTED, or UNKNOWN."""
     if not str(model).isascii():             # as it was given: casefold() makes "ss" of one letter
         return UNKNOWN, "a character outside ASCII, which may hide a name or a number"
+    if odd := re.search(r"[^\w\s./:+@~\[\]()-]", str(model), re.A):      # command() writes a prompt into {prompt}; and $NAME, %71, \x71
+        return UNKNOWN, f"{odd[0]!r} is no sign that a model's id has: it may stand for something else, or hide a name"
     vendors, tail = _split(model)
     if tail in ROUTED_ALIASES:
         return ROUTED, "a routed alias"

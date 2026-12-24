@@ -97,7 +97,7 @@ Gemini, Qwen or GLM, and never Kimi or another SWE, nor they it. **Up to v0.3 qu
 independent check on its own base.** The rule is for 2.1 alone, since the next SWE may have another base; a patch
 of it, 2.1.3 say, would count with it, and a longer number, 2.12, is another version. An id that runs a
 letter or a sign that is no separator onto the 2.1 (`swe-2.1x`, `swe-2.1@y`) is unknown, and so is another
-SWE whose id names 2.1 as well, whatever signs it is written with (`swe2.1/swe-2`).
+SWE whose id names 2.1 as well: `swe`, anything that holds no figure, and 2.1 (`swe2.1/swe-2`, `swe-v2.1/swe-2`).
 - **What that leaves open,** as an exception to "never splits": every other SWE version is `swe` alone,
   SWE-1.7 and SWE-2 among them, though Cognition names Kimi as their base too. quorum allows a pairing of
   either with Kimi; do not lean on one.
@@ -112,16 +112,20 @@ after its name (`ergo-1.0`), which is one family with Nova (`nova`).
 **A name prefix cannot establish lineage**, so the leading name is necessary but not sufficient:
 - **Joint or derived models are refused.** If any other part of the id names a different
   lab, the id is unknown: `mistral-nemotron`, `llama-3.1-nemotron-…`,
-  `deepseek-r1-distill-qwen-…`. Since v0.4 the name of a model line counts anywhere in the id: in its
-  path (`kimi-code/swe-2`), beside a digit or a sign (`gpt-5-1qwen`), and inside a longer word
+  `deepseek-r1-distill-qwen-…`. Since v0.4 `mistral-nemo` is too: Mistral trained it together with NVIDIA, and
+  up to v0.3 it could check NVIDIA's models. Since v0.4 the name of a model line counts anywhere in the id: in
+  its path (`kimi-code/swe-2`), beside a digit or a sign (`gpt-5-1qwen`), and inside a longer word
   (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual` has `ling` in it, `answer` has
   `swe`, and the host SambaNova has `nova`. Give the id without its host there.
 - **The names are those in `LINEAGE_TOKENS`,** lines among them that no lane may run: a Qwen distilled from
-  `o3` might check GPT up to v0.3. A name spelled otherwise than its lab spells it (`hy-3` for `hy3`), or a line
-  that is not there (an `r1` with no `deepseek`), is not seen.
+  `o3` might check GPT up to v0.3. `o1`, `o3` and `o4` count where no letter or figure stands before them. A name
+  spelled otherwise than its lab spells it (`hy-3` for `hy3`), or a line that is not there (an `r1` with no
+  `deepseek`), is not seen.
 - **A firm's name counts only as a whole part of the path**, as in the next point. Elsewhere it is as often
   the host's (`google-vertex/claude-…`), so `kimi-k3-openai` is taken for Kimi's alone.
-- **An id with a character outside ASCII is unknown** (v0.4): it may hide a name or a number.
+- **An id with a character outside ASCII is unknown, and so is one with a sign that no model's id has** (v0.4):
+  anything but letters, figures, spaces and `- _ . : / + @ ~ [ ] ( )`. It may hide a name, or stand for something
+  else: a harness writes its prompt into `{prompt}` wherever that stands, in a pin too, and a shell reads `$NAME`.
 - **The vendor must agree.** A known vendor serving another lab's model line (say
   `nvidia/<qwen fine-tune>`) is unknown. Since v0.4 Cognition is one, and a firm's name is compared by its
   letters and digits alone: `z.ai/`, `z-ai/` and `zai/` are one firm, `~google/` is Google, and a space or a dot

@@ -134,6 +134,9 @@ ROUTED_ALIASES = {"auto", "ultimate", "performance", "efficient", "lite", "sonus
 
 # SWE-2.1 however its id goes on: an effort, a date, a patch number. Not 2.12, not 2.2.
 _SWE_2_1 = r"swe-0*2[-.]+0*1(?!\d)"
+# The same as a name inside another id, in any spelling: swe2.1, swe.2.1, swe--2.1. _named()
+# asks of every name that ends in a figure that no other figure follow.
+_SWE_2_1_NAMED = r"swe[^a-z0-9]*0*2[^a-z0-9]+0*1"
 
 MODEL_FAMILIES: list[tuple[str, str]] = [
     ("qwen\\d[\\d.]*(?=[-:_+]|$)", "qwen"),
@@ -175,21 +178,26 @@ UNRESOLVABLE_VENDORS = {
 }
 
 # Name tokens that identify a lab's model line wherever they appear in an id. If any
-# token names a lab other than the leading one, the id carries two lineages.
+# token names a lab other than the leading one, the id carries two lineages. Lines that
+# the table above does not resolve are here too: an o3 lane is refused, and so is a Qwen
+# distilled from o3, which might otherwise check GPT.
 LINEAGE_TOKENS = {
-    "qwen": "qwen", "qwq": "qwen", "kimi": "k3", "k3": "k3", "glm": "glm", "deepseek": "deepseek",
+    "qwen": "qwen", "qwq": "qwen", "qvq": "qwen", "kimi": "k3", "k3": "k3", "glm": "glm", "deepseek": "deepseek",
     "minimax": "minimax", "gemini": "gemini", "gemma": "gemini", "diffusiongemma": "gemini",
     "claude": "anthropic", "opus": "anthropic", "sonnet": "anthropic", "haiku": "anthropic",
     "fable": "anthropic", "gpt": "openai", "codex": "openai", "grok": "grok", "llama": "meta",
-    "muse": "meta", "nemotron": "nemotron", "mistral": "mistral", "mixtral": "mistral",
+    r"(?<![a-z\d])o[134](?![a-z\d])": "openai",             # o1, o3, o4 as a part of their own: turbo1 is no o1
+    "muse": "meta", "nemotron": "nemotron", "minitron": "nemotron", "mistral": "mistral", "mixtral": "mistral",
+    "ministral": "mistral", "devstral": "mistral", "codestral": "mistral", "magistral": "mistral", "pixtral": "mistral", "voxtral": "mistral",
     "mercury": "inception", "seed": "seed", "doubao": "seed", "nova": "nova", "solar": "solar",
     "hunyuan": "hunyuan", "laguna": "laguna", "ling": "ling", "mimo": "mimo", "phi": "microsoft",
     "ergo": "nova", r"hy\d": "hunyuan",
-    "swe": "swe", _SWE_2_1: "k3",           # so 2.1 names both of its labs, wherever it stands
+    "swe": "swe", _SWE_2_1_NAMED: "k3",     # so 2.1 names both of its labs, wherever it stands
 }
 
 # Vendor namespaces (OpenRouter / NIM style) whose models come from one lab. A known
 # vendor serving a model line of another lab (nvidia/<a qwen fine-tune>) is two lineages.
+# Compared by letters and digits alone, see _firm(): "z-ai" stands for z.ai and zai too.
 VENDOR_FAMILIES = {
     "openai": "openai", "google": "gemini", "meta": "meta", "meta-llama": "meta", "nvidia": "nemotron",
     "mistralai": "mistral", "anthropic": "anthropic", "x-ai": "grok", "qwen": "qwen",
@@ -197,8 +205,8 @@ VENDOR_FAMILIES = {
     "zai-org": "glm", "thudm": "glm", "minimax": "minimax", "minimaxai": "minimax",
     "bytedance-seed": "seed", "bytedance": "seed", "amazon": "nova", "tencent": "hunyuan",
     "poolside": "laguna", "inclusionai": "ling", "xiaomi": "mimo", "inception": "inception",
-    "microsoft": "microsoft", "cognition": "swe",
-    "xai": "grok", "xai-org": "grok", "moonshot": "k3", "zai": "glm",      # other spellings of three above
+    "microsoft": "microsoft", "cognition": "swe", "cognition-ai": "swe",
+    "xai-org": "grok", "moonshot": "k3", "zhipuai": "glm",                 # other names of three above
 }
 
 
@@ -230,8 +238,15 @@ def pinned_models(argv) -> list[str]:
 
 
 def _split(model: str) -> tuple[list[str], str]:
-    parts = norm(model).split("/")
-    return [p.replace(".", "-").lstrip("~") for p in parts[:-1]], parts[-1]     # z.ai is z-ai; OpenRouter lists ~google/
+    *path, tail = norm(model).split("/")
+    return path, tail
+
+
+def _firm(part: str) -> str:
+    """A part of an id's path as a firm's name is compared: its letters and digits alone. So z.ai,
+    z-ai and zai are one firm, OpenRouter's ~google is Google, and a space or a dot beside the
+    slash hides nobody."""
+    return re.sub(r"[^a-z0-9]", "", part)
 
 
 def _named(model: str) -> set[str]:
@@ -254,9 +269,10 @@ def classify(model: str) -> tuple[str, str]:
     vendors, tail = _split(model)
     if tail in ROUTED_ALIASES:
         return ROUTED, "a routed alias"
-    for v in vendors:                        # every path segment, not only the first
-        if v in UNRESOLVABLE_VENDORS:
-            return UNKNOWN, UNRESOLVABLE_VENDORS[v]
+    firms = [_firm(v) for v in vendors]      # every path segment, not only the first
+    for v, why in UNRESOLVABLE_VENDORS.items():
+        if _firm(v) in firms:
+            return UNKNOWN, why
     for pat, why in UNRESOLVABLE:
         if re.match(pat, tail):
             return UNKNOWN, why
@@ -267,7 +283,7 @@ def classify(model: str) -> tuple[str, str]:
     others = sorted(_named(model) - own)
     if others:
         return UNKNOWN, f"names two lineages ({fam} and {', '.join(others)}): a joint or derived model"
-    vf = sorted({VENDOR_FAMILIES[v] for v in vendors if v in VENDOR_FAMILIES and VENDOR_FAMILIES[v] not in own})
+    vf = sorted({f for v, f in VENDOR_FAMILIES.items() if _firm(v) in firms and f not in own})
     if vf:
         return UNKNOWN, f"vendor path {'/'.join(vendors)} is {', '.join(vf)}; the model line is {fam}"
     return fam, "pinned"

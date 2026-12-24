@@ -77,8 +77,9 @@ sets the orchestrator family.
 
 **The overseer's family must be one the table can produce as well (v0.4).** Up to v0.3 any other word
 switched that gate off, and nothing said so: with a typo, `claude` for `anthropic`, or `kimi` for `k3`, a lane
-of the overseer's own lab was allowed. Now every verification under such a word is refused, and the
-message lists the families. No word switches the gate off.
+of the overseer's own lab was allowed. Now every verification under such a word is refused. The message
+lists the families, unless one side of the pair is itself routed or unknown, which is said first. No word
+switches the gate off.
 
 **Fail closed is deliberate.** An unknown model id is never defaulted to a family. The shipped
 `kimi` lane has no pin, so it now works as a producer but cannot sit on either side of a
@@ -94,8 +95,9 @@ merges or refuses, never splits.
 family is Kimi's, `k3`, and `vet()` still counts it with Cognition's other SWE models: it may check GPT,
 Gemini, Qwen or GLM, and never Kimi or another SWE, nor they it. **Up to v0.3 quorum passed it as an
 independent check on its own base.** The rule is for 2.1 alone, since the next SWE may have another base; a patch
-of it, 2.1.3 say, would count with it. An id that runs anything but a separator onto the 2.1 (`swe-2.1x`,
-`swe-2.1@y`) is unknown, and so is another SWE under a path that names 2.1.
+of it, 2.1.3 say, would count with it, and a longer number, 2.12, is another version. An id that runs a
+letter or a sign that is no separator onto the 2.1 (`swe-2.1x`, `swe-2.1@y`) is unknown, and so is another
+SWE whose id names 2.1 as well, whatever signs it is written with (`swe2.1/swe-2`).
 - **What that leaves open,** as an exception to "never splits": every other SWE version is `swe` alone,
   SWE-1.7 and SWE-2 among them, though Cognition names Kimi as their base too. quorum allows a pairing of
   either with Kimi; do not lean on one.
@@ -114,13 +116,17 @@ after its name (`ergo-1.0`), which is one family with Nova (`nova`).
   path (`kimi-code/swe-2`), beside a digit or a sign (`gpt-5-1qwen`), and inside a longer word
   (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual` has `ling` in it, and the host
   SambaNova has `nova`. Give the id without its host there.
+- **The names are those in `LINEAGE_TOKENS`,** lines among them that no lane may run: a Qwen distilled from
+  `o3` might check GPT up to v0.3. A name spelled otherwise than its lab spells it (`hy-3` for `hy3`), or a line
+  that is not there (an `r1` with no `deepseek`), is not seen.
 - **A firm's name counts only as a whole part of the path**, as in the next point. Elsewhere it is as often
   the host's (`google-vertex/claude-…`), so `kimi-k3-openai` is taken for Kimi's alone.
 - **An id with a character outside ASCII is unknown** (v0.4): it may hide a name or a number.
 - **The vendor must agree.** A known vendor serving another lab's model line (say
-  `nvidia/<qwen fine-tune>`) is unknown. Since v0.4 Cognition is one, and `moonshot/`, `zai/`, `xai/`, `z.ai/` and
-  `~google/` are read as the firms they name.
-- **`stealth` as a part of the vendor path is refused.** The lab is undisclosed.
+  `nvidia/<qwen fine-tune>`) is unknown. Since v0.4 Cognition is one, and a firm's name is compared by its
+  letters and digits alone: `z.ai/`, `z-ai/` and `zai/` are one firm, `~google/` is Google, and a space or a dot
+  beside the slash hides nobody. A firm that `VENDOR_FAMILIES` lacks is not asked about.
+- **`stealth` as a part of the vendor path is refused,** compared in the same way. The lab is undisclosed.
 - **Solar is unknown.** Its releases have been built on other labs' bases.
 - **Only vouched-for lineages get an entry.** Anything else stays unknown until someone who
   can vouch for its lineage adds it.

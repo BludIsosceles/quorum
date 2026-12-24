@@ -129,7 +129,7 @@ def every_line_of_the_table_is_a_name_too(root):
     """A line that the table resolves and that nothing would see in another lab's id lets that id check its own kin."""
     left = [p for p, _ in MODEL_FAMILIES]
     for m in ("qwen3-8b", "kimi-k2.6", "k3", "glm-5.3", "deepseek-v4", "minimax-m2", "gemini-4-neon", "gemini-helium", "gemma-4", "diffusiongemma-1", "swe-2.1", "swe-2", "claude-opus-5-6", "opus",
-              "sonnet", "haiku", "fable", "gpt-oss-120b", "gpt-6-astra", "codex", "grok-4.7", "llama-4", "muse-1", "nemotron-3", "mistral-3", "mercury-2", "seed-2", "doubao-2", "nova-pro", "ergo-1.0", "hy4", "hy5",
+              "sonnet", "haiku", "fable", "gpt-oss-120b", "gpt-6-astra", "codex", "grok-4.7", "llama-4", "muse-1", "nemotron-3", "mistral-3", "mercury-2", "seed-2", "doubao-2", "nova-pro", "ergo-1.0", *(f"hy{n}" for n in range(10)),
               "hy3-pro", "hunyuan-t1", "laguna-1", "ling-3", "mimo-2"):
         pat, fam = next((p, f) for p, f in MODEL_FAMILIES if re.match(p, m)); left = [p for p in left if p != pat]
         labs = {fam, *quorum.also(m)}; other = "gpt-5" if fam != "openai" else "qwen3"
@@ -260,10 +260,14 @@ def a_lab_named_anywhere_is_seen(root):
                    ("gpt-5-10qwen", "openai and qwen"), ("gpt-5-1qwen3", "openai and qwen"), ("gpt-5-1k3", "openai and k3"), ("swe-2-10k3", "swe and k3"), ("deepseek-r1qwen", "deepseek and qwen"),
                    ("gpt-5-v1qwen", "openai and qwen"), ("gpt-5-1@qwen", "openai and qwen"), ("qwen3-8b(llama)", "qwen and meta"), ("glm-5-[kimi]", "glm and k3"), ("mistral-large-4xqwen", "mistral and qwen"), ("gpt-6-12xllama3", "openai and meta"), ("minimax-m2k3max", "minimax and k3"), ("glm-5-k3thinking", "glm and k3"), ("deepseek-r1-32bqwen", "deepseek and qwen"), ("gpt-5-70bllama3", "openai and meta"),
                    ("gpt-5-4bitqwen", "openai and qwen"), ("deepseek-r1-16gbqwen", "deepseek and qwen"), ("swe-2.1.0maxqwen", "k3 and qwen"), ("GPT-5-MaxKimi", "openai and k3"), ("glm-5-kimiko", "glm and k3"), ("gpt-5-seedling", "openai and ling, seed"), ("qwen3-multilingual", "qwen and ling"), ("gpt-5-maxk3", "openai and k3"),
+                   ("qwen3-8b-o3-distill", "qwen and openai"), ("llama-4-o1", "meta and openai"), ("deepseek-r1@o4-mini", "deepseek and openai"), ("o3/glm-5", "glm and openai"), ("qwen3-ministral-8b", "qwen and mistral"),
+                   ("gpt-5-devstral", "openai and mistral"), ("glm-5-mycodestral2", "glm and mistral"), ("qwen3-magistral", "qwen and mistral"), ("gemma-4-pixtral", "gemini and mistral"), ("gpt-5-voxtral", "openai and mistral"),
+                   ("glm-5-qvq", "glm and qwen"), ("llama-3.1-minitron-4b", "meta and nemotron"),
                    ("kimi-code/swe-2", "swe and k3"), ("kimi-code/qwen3-72b", "qwen and k3"), ("qwen3/gpt-5", "openai and qwen"), ("somehost/My-Qwen/glm-5:free", "glm and qwen"), ("swe-agent/claude-opus-5", "anthropic and swe"), ("openrouter/x.gemini/llama-4", "meta and gemini")):
         f, why = quorum.classify(m); assert f == UNKNOWN and two in why, (m, f, why)
     for m, fam in (("gpt-6-1m", "openai"), ("glm-4-5v", "glm"), ("gemma-4-26b-a4b-it", "gemini"), ("qwen3-4b", "qwen"), ("swe-2-1-32b", "k3"), ("claude-opus-5-6[1m]", "anthropic"), ("glm-5-k32", "glm"), ("glm-5-k30-max", "glm"),
-                   ("kimi-code/k3", "k3"), ("kimi-code/swe-2.1", "k3"), ("swe-host/kimi-code/swe-2.1", "k3"), ("somehost/gpt-5", "openai"), ("deepseek-ai/deepseek-v4", "deepseek"), ("google/diffusiongemma-26b", "gemini"), ("k30-host/gpt-5", "openai")):
+                   ("kimi-code/k3", "k3"), ("kimi-code/swe-2.1", "k3"), ("swe-host/kimi-code/swe-2.1", "k3"), ("somehost/gpt-5", "openai"), ("deepseek-ai/deepseek-v4", "deepseek"), ("google/diffusiongemma-26b", "gemini"), ("k30-host/gpt-5", "openai"),
+                   ("glm-5-turbo1", "glm"), ("nova-pro1", "nova"), ("qwen3-o12", "qwen"), ("qwen3-o3x", "qwen"), ("qwen3-2o3", "qwen"), ("qwen3-o2", "qwen"), ("gpt-5-o3", "openai"), ("mistral-devstral-2", "mistral")):
         assert quorum.model_family(m) == fam, (m, quorum.classify(m))
 
 def two_pins_that_only_fold_alike_are_two(root):
@@ -274,9 +278,10 @@ def two_pins_that_only_fold_alike_are_two(root):
     r = resolve(Harness("x", "qwen", ["x", "-m", "Qwen3_8b", "-m", "qwen3-8b"], True, True, "free")); assert r.family == "qwen", r      # capitals and "_" are no other model
 
 def swe_2_1_named_elsewhere_names_kimi(root):
-    for m in ("swe-2.1/swe-2", "SWE-02_01-max/swe-2:free", "somehost/my-swe-2-1/swe-1.7", "swe-2-from-swe-2.1", "swe-3+swe-2-1-3"):
+    for m in ("swe-2.1/swe-2", "SWE-02_01-max/swe-2:free", "somehost/my-swe-2-1/swe-1.7", "swe-2-from-swe-2.1", "swe-3+swe-2-1-3",
+              "swe.2.1/swe-2", "swe2.1/swe-2", "swe--2.1/swe-2", "SWE 2.1/swe-2", "swe2-1-max/swe-2:free", "swe-2-from-swe.2.1", "swe.02.01/swe-1.7", "swe-2 . 1/swe-2", "swe/2.1/swe-2", "swe-2:1/swe-3"):
         f, why = quorum.classify(m); assert f == UNKNOWN and "two lineages (swe and k3)" in why, (m, f, why)
-    for m, fam in (("swe-2.1/swe-2.1-max", "k3"), ("swe-2.12/swe-2", "swe"), ("swe-2/swe-2.12", "swe")):
+    for m, fam in (("swe-2.1/swe-2.1-max", "k3"), ("swe-2.12/swe-2", "swe"), ("swe-2/swe-2.12", "swe"), ("swe2.1/swe-2.1", "k3"), ("swe2.12/swe-2", "swe"), ("swe21/swe-2", "swe"), ("swe2/swe-1.7", "swe"), ("swe-12.1/swe-2", "swe")):
         assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
 
 def an_id_outside_ascii_is_unknown(root):
@@ -287,15 +292,34 @@ def an_id_outside_ascii_is_unknown(root):
 def cognition_is_a_vendor_that_must_agree(root):
     for m in ("cognition/qwen3-72b", "cognition/gpt-6-astra", "Cognition/kimi-k3:free"):
         f, why = quorum.classify(m); assert f == UNKNOWN and "vendor path cognition is swe" in why, (m, f, why)
-    for m, says in (("z.ai/qwen3-8b", "vendor path z-ai is glm"), ("X.AI/gpt-5", "vendor path x-ai is grok"), ("somehost/z.ai/kimi-k3", "vendor path somehost/z-ai is glm"),
+    for m, says in (("z.ai/qwen3-8b", "vendor path z.ai is glm"), ("X.AI/gpt-5", "vendor path x.ai is grok"), ("somehost/z.ai/kimi-k3", "vendor path somehost/z.ai is glm"),
                     ("moonshot/swe-2-max", "vendor path moonshot is k3"), ("zai/qwen3-8b", "vendor path zai is glm"), ("xai/gpt-5", "vendor path xai is grok"), ("xai-org/qwen3-8b", "vendor path xai-org is grok"),
-                    ("~google/claude-opus-latest", "vendor path google is gemini"), ("~x.ai/qwen3-8b", "vendor path x-ai is grok")):
+                    ("~google/claude-opus-latest", "vendor path ~google is gemini"), ("~x.ai/qwen3-8b", "vendor path ~x.ai is grok")):
         f, why = quorum.classify(m); assert f == UNKNOWN and says in why, (m, f, why)
     assert quorum.classify("z.ai/glm-5.3") == ("glm", "pinned") == quorum.classify("z_ai/glm-5.3") == quorum.classify("zai/glm-5.3")
     assert [quorum.model_family(m) for m in ("moonshot/kimi-k3", "xai/grok-4.7", "xai-org/grok-2", "~google/gemini-helium-latest", "~moonshotai/kimi-latest")] == ["k3", "grok", "grok", "gemini", "k3"]
     for m, fam in (("cognition/swe-2.1", "k3"), ("cognition/swe-2-1-max:free", "k3"), ("cognition/swe-2", "swe"), ("Cognition/SWE-1.7", "swe")):
         assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
     f, why = quorum.classify("openai/swe-2.1"); assert f == UNKNOWN and "vendor path openai is openai; the model line is k3" in why, (f, why)
+
+def a_firm_is_known_by_its_letters_and_digits(root):
+    """Up to v0.3 a space or a dot beside a slash, or another sign in a firm's name, hid the firm."""
+    for sign in (" ", "_", ".", "-", "~", "~ ", "--", "+", ":", "(", ")", "@", "\t", "._"):
+        for firm, fam in (("cognition", "swe"), ("google", "gemini"), ("nvidia", "nemotron"), ("OpenAI", "openai"), ("tencent", "hunyuan"), ("z-ai", "glm"), ("x-ai", "grok"), ("moonshotai", "k3"), ("meta-llama", "meta")):
+            for path in (sign + firm, firm + sign, sign + firm + sign, f"somehost/{sign}{firm}", f"{firm}{sign}/somehost"):
+                f, why = quorum.classify(path + "/claude-opus-5-6"); assert f == UNKNOWN and (f"is {fam}; the model line is anthropic" in why or "two lineages" in why), (path, f, why)
+        for path in (sign + "stealth", "Stealth" + sign, f"openrouter/{sign}stealth{sign}", f"stealth{sign}/openai"):
+            f, why = quorum.classify(path + "/gpt-5"); assert f == UNKNOWN and "undisclosed" in why, (path, f, why)
+    for firm, fam, model in (("z.ai", "glm", "glm-5.3"), ("z..ai", "glm", "glm-5.3"), ("Z AI", "glm", "glm-5.3"), ("z_ai", "glm", "glm-5.3"), ("zai.org", "glm", "glm-5.3"), ("ZhipuAI", "glm", "glm-5.3"), ("zhipu.ai", "glm", "glm-5.3"),
+                             ("x.ai", "grok", "grok-4.7"), ("xai", "grok", "grok-4.7"), ("xai_org", "grok", "grok-4.7"), ("moonshot.ai", "k3", "kimi-k3"), ("moonshot-ai", "k3", "kimi-k3"), ("cognition.ai", "swe", "swe-2"), ("cognition-ai", "swe", "swe-1.7")):
+        f, why = quorum.classify(f"{firm}/qwen3-8b"); assert f == UNKNOWN and f"is {fam}; the model line is qwen" in why, (firm, f, why)
+        assert quorum.classify(f"{firm}/{model}") == (fam, "pinned"), (firm, quorum.classify(f"{firm}/{model}"))
+    for m, fam in (("google2/claude-opus-5-6", "anthropic"), ("cognitive/qwen3-8b", "qwen"), ("not-stealth/gpt-5", "openai"), (" cognition /swe-2.1", "k3")):
+        assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
+    assert len({quorum._firm(v) for v in quorum.VENDOR_FAMILIES}) == len(quorum.VENDOR_FAMILIES), "two of the table's firms are one"
+    quorum.UNRESOLVABLE_VENDORS["some-lab"] = quorum.VENDOR_FAMILIES["a-lab.org"] = "a lab of one's own"        # as someone may add one
+    for m, says in (("some.lab/gpt-5", "a lab of one's own"), ("x/somelab /gpt-5", "a lab of one's own"), ("a_lab-org/gpt-5", "vendor path a-lab-org is a lab of one's own")):
+        f, why = quorum.classify(m); assert f == UNKNOWN and says in why, (m, f, why)
 
 def helium_and_ergo_check_no_kin(root):
     for n, fam, m in (("he", "gemini", "google/gemini-helium"), ("ne", "gemini", "google/gemini-4-neon"), ("gem", "gemini", "google/gemma-4-31b-it"), ("ergo", "nova", "amazon/ergo-1.0"), ("nova", "nova", "amazon/nova-pro-v1")):
@@ -605,7 +629,7 @@ def probe_missing_binary_fails_not_crashes(root):
 
 
 print("quorum guard tests (v3)")
-for n, f in [
+TESTS = [
     ("stub harness is runnable",                    stub_is_runnable),
     ("cross-family dispatch ACTUALLY RUNS",         cross_family_actually_dispatches),
     ("same family refused [SameFamily]",            same_family_refused),
@@ -635,6 +659,7 @@ for n, f in [
     ("SWE-2.1 named elsewhere names Kimi",          swe_2_1_named_elsewhere_names_kimi),
     ("an id outside ASCII is unknown",              an_id_outside_ascii_is_unknown),
     ("cognition is a vendor that must agree",       cognition_is_a_vendor_that_must_agree),
+    ("a firm is known by its letters and digits",  a_firm_is_known_by_its_letters_and_digits),
     ("Helium and Ergo check none of their kin",     helium_and_ergo_check_no_kin),
     ("SWE-2.1 checks neither of its labs",          swe_2_1_checks_neither_of_its_labs),
     ("SWE-2.1 under an overseer of either lab",     swe_2_1_is_of_an_overseers_lab_twice),
@@ -669,7 +694,10 @@ for n, f in [
     ("probe: no recipe = declared only",            probe_without_recipe_is_declared_only),
     ("probe: web required needs declared web",      probe_web_required_needs_declared_web),
     ("probe: a missing binary fails, not crashes",  probe_missing_binary_fails_not_crashes),
-]:
+]
+left = [n for n, f in list(globals().items()) if getattr(f, "__code__", None) and f.__code__.co_varnames[:f.__code__.co_argcount] == ("root",) and f is not setup and f not in [t for _, t in TESTS]]
+assert not left, f"written and never run: {left}"
+for n, f in TESTS:
     run(n, f)
 print(f"\n{'ALL PASS' if not FAILS else 'FAILURES: ' + ', '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)

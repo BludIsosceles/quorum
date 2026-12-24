@@ -114,8 +114,8 @@ after its name (`ergo-1.0`), which is one family with Nova (`nova`).
   lab, the id is unknown: `mistral-nemotron`, `llama-3.1-nemotron-…`,
   `deepseek-r1-distill-qwen-…`. Since v0.4 the name of a model line counts anywhere in the id: in its
   path (`kimi-code/swe-2`), beside a digit or a sign (`gpt-5-1qwen`), and inside a longer word
-  (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual` has `ling` in it, and the host
-  SambaNova has `nova`. Give the id without its host there.
+  (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual` has `ling` in it, `answer` has
+  `swe`, and the host SambaNova has `nova`. Give the id without its host there.
 - **The names are those in `LINEAGE_TOKENS`,** lines among them that no lane may run: a Qwen distilled from
   `o3` might check GPT up to v0.3. A name spelled otherwise than its lab spells it (`hy-3` for `hy3`), or a line
   that is not there (an `r1` with no `deepseek`), is not seen.

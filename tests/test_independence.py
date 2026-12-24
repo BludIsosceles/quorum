@@ -314,7 +314,8 @@ def a_firm_is_known_by_its_letters_and_digits(root):
                              ("x.ai", "grok", "grok-4.7"), ("xai", "grok", "grok-4.7"), ("xai_org", "grok", "grok-4.7"), ("moonshot.ai", "k3", "kimi-k3"), ("moonshot-ai", "k3", "kimi-k3"), ("cognition.ai", "swe", "swe-2"), ("cognition-ai", "swe", "swe-1.7")):
         f, why = quorum.classify(f"{firm}/qwen3-8b"); assert f == UNKNOWN and f"is {fam}; the model line is qwen" in why, (firm, f, why)
         assert quorum.classify(f"{firm}/{model}") == (fam, "pinned"), (firm, quorum.classify(f"{firm}/{model}"))
-    for m, fam in (("google2/claude-opus-5-6", "anthropic"), ("cognitive/qwen3-8b", "qwen"), ("not-stealth/gpt-5", "openai"), (" cognition /swe-2.1", "k3")):
+    for m, fam in (("google2/claude-opus-5-6", "anthropic"), ("cognitive/qwen3-8b", "qwen"), ("not-stealth/gpt-5", "openai"), (" cognition /swe-2.1", "k3"),
+                   ("~moonshotai/swe-2.1", "k3"), ("cognition-ai/swe-2.1", "k3"), ("a/b/c/cognition/swe-2.1", "k3"), ("x/moonshotai/y/swe-2.1", "k3")):
         assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
     assert len({quorum._firm(v) for v in quorum.VENDOR_FAMILIES}) == len(quorum.VENDOR_FAMILIES), "two of the table's firms are one"
     quorum.UNRESOLVABLE_VENDORS["some-lab"] = quorum.VENDOR_FAMILIES["a-lab.org"] = "a lab of one's own"        # as someone may add one
@@ -510,7 +511,8 @@ def check_cli_on_swe_2_1(root):
     code = ("import sys; sys.path.insert(0, %r); import quorum as q; H = q.Harness; sys.argv = ['quorum'] + sys.argv[1:]\n"
             "for n, f, m in (('s21', 'k3', 'swe-2-1-max'), ('s2', 'swe', 'swe-2-max'), ('moon', 'k3', 'kimi-code/k3')): q.ROSTER[n] = H(n, f, ['x', '--model', m], False, True, 'free')\n"
             "sys.exit(q.main())" % str(QDIR))
-    for a, b, want in (("s21", "moon", 1), ("moon", "s21", 1), ("s21", "s2", 1), ("s2", "s21", 1), ("s21", "k3", 1), ("s21", "swe", 1), ("s21", "qoder", 0), ("qoder", "s21", 0)):
+    for a, b, want in (("s21", "moon", 1), ("moon", "s21", 1), ("s21", "s2", 1), ("s2", "s21", 1), ("s21", "k3", 1), ("s21", "swe", 1), ("s21", "qoder", 0), ("qoder", "s21", 0),
+                       ("s2", "moon", 0), ("moon", "s2", 0), ("s2", "k3", 0), ("moon", "swe", 0)):      # what the README says is left open: the day it closes, this row and that page change together
         r = subprocess.run([sys.executable, "-c", code, "--check", a, b], capture_output=True, text=True)
         assert r.returncode == want and ("REFUSED [SameFamilyError]" in r.stdout) == bool(want), (a, b, r.returncode, r.stdout, r.stderr[-300:])
 

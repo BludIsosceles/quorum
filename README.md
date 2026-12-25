@@ -203,7 +203,12 @@ how you get confident nonsense at scale.
   as blocked; `min_bytes` is now per-dispatch, but you have to set it sensibly.
 - **Independence is structural, not semantic.** Different families can still be wrong the same
   way — for example when a source is genuinely ambiguous, both may misread it identically.
-  Cross-family pairing reduces correlated error; it does not eliminate it.
+- **A second lab is not enough by itself.** Delta counted this on its own reads in December 2026: 65 faults
+  planted in code and its manual, each put to the same four readers. GPT-6.1 Terra missed 27. Kimi K3.1 Pro, of another
+  lab, had the same text in one call, as Terra did, and found 3 of those 27. GPT-6.2 Astra, of Terra's own lab, worked
+  as an agent that could open and run the files, and found 23; Gemini 4 Neon, an agent of a third lab, 21.
+  The texts were long, 500 KB to 1.2 MB; under 400 KB the one-call readers missed little. So let the second
+  reader differ in how it reads as well as in who trained it. quorum looks only at who trained it.
 
 ## Provenance
 

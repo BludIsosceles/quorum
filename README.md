@@ -118,7 +118,7 @@ after its name (`ergo-1.0`), which is one family with Nova (`nova`).
 - **Joint or derived models are refused.** If any other part of the id names a different
   lab, the id is unknown: `mistral-nemotron`, `llama-3.1-nemotron-…`,
   `deepseek-r1-distill-qwen-…`. Since v0.4 so are the models that Mistral trained together with NVIDIA, which
-  could check NVIDIA's own up to v0.3: `mistral-nemo`, and Mistral 5 (`mistral-5-flash`, `mistral-5-nano`), "jointly
+  could check NVIDIA's own in v0.3: `mistral-nemo`, and Mistral 5 (`mistral-5-flash`, `mistral-5-nano`), "jointly
   pretrained with NVIDIA" by [Mistral's own page](https://docs.mistral.ai/models/mistral-5-flash). So is Nemotron 4,
   which NVIDIA [announced](https://nvidianews.nvidia.com/news/nvidia-launches-nemotron-coalition-of-leading-global-ai-labs-to-advance-open-frontier-models)
   on a base model of the two. **Nothing in such an id says so:** a model of two labs that nobody has told

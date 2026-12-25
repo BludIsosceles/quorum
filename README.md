@@ -77,8 +77,10 @@ sets the orchestrator family.
 
 **A lane has one model, named in one of those four ways.** Two different pins make it `unknown`, and so does an
 argument that a CLI may read as a model and quorum does not take apart: `-mID`, `-M ID`, `--mod ID`, a flag among up to
-three others (`-vm ID`), another flag for a model (`--fallback-model ID`), or a setting (`model=ID`, `OPENAI_MODEL=ID`, `{"model": "ID"}`). All but the first
-passed up to v0.3, on the pin beside them. What a CLI reads from its own files or environment is not seen.
+three others (`-vm ID`; `-vmID` only where the ID names a model line), another flag for a model (`--fallback-model ID`,
+`--weak_model ID`), or a setting (`model=ID`, `OPENAI_MODEL=ID`, `model_id: ID`, `{"model": "ID"}`). All but the first
+passed up to v0.3, on the pin beside them. **A flag that calls its model by another word is not seen** (`--engine ID`,
+`--deployment-name ID`), nor is what a CLI reads from its own files or environment.
 
 **The overseer's family must be one the table can produce as well (v0.4).** Up to v0.3 any other word
 switched that gate off, and nothing said so: with a typo, `claude` for `anthropic`, or `kimi` for `k3`, a lane

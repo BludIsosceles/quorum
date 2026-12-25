@@ -137,7 +137,7 @@ _SWE_2_1 = r"swe-0*2[-.]+0*1(?!\d)"
 # The same as a name inside another id, in any spelling and however far on: swe2.1, swe.2.1, swe-v2.1,
 # swe-2-2.1; but 1.2.1 is another version, and 2027-02-01 a day. _named() asks of every name that ends in a
 # figure that no other figure follow.
-_SWE_2_1_NAMED = r"swe.*?(?<!\d)(?<!\d\.)(?<!\d{4}-)0*2[^a-z0-9]+0*1"
+_SWE_2_1_NAMED = r"swe.*?(?<!\d)(?<!\d\.)(?!(?<=\d{4}-)02-01)0*2[^a-z0-9]+0*1"
 
 MODEL_FAMILIES: list[tuple[str, str]] = [
     ("qwen\\d[\\d.]*(?=[-:_+]|$)", "qwen"),
@@ -196,6 +196,7 @@ LINEAGE_TOKENS = {
     "mathstral": "mistral", "k2": "k3", "moonlight": "k3", "tongyi": "qwen", "codegeex": "glm", "abab": "minimax", "learnlm": "gemini",
     "lyria": "gemini", "titan": "nova", r"ui[-.]tars|(?<![a-z])uitars": "seed", r"hy[-.]mt": "hunyuan",     # no guitars
     "mercury": "inception", "seed": "seed", "doubao": "seed", "nova": "nova", "solar": "solar",
+    "wizardlm": "microsoft", "bitnet": "microsoft", "cosmos": "nemotron", "bagel": "seed", "imagen": "gemini", r"(?<![a-z])veo(?![a-z])": "gemini",
     "hunyuan": "hunyuan", "laguna": "laguna", "ling": "ling", "mimo": "mimo", "phi": "microsoft",
     r"(?<![a-z])[rm]ing(?![a-z])": "ling",                   # inclusionAI's Ring and Ming; a string is neither
     "ergo": "nova", r"hy\d": "hunyuan",
@@ -226,11 +227,12 @@ def norm(family: str) -> str:
 
 # Spellings a CLI might read as a model that this parser does not take apart: "-mKimi-K3", "-M",
 # "--model Kimi-K3" as one element, "--MODEL"; "--mod", which Python's argparse takes for --model;
-# "-vm", "-vm=X"; another flag for a model, --fallback-model; a setting, Codex's -c model=X or
-# OPENAI_MODEL=X; a body, {"model": X}. -m=X and --model=X ARE parsed, before this check. Rather
-# than guess which spelling the CLI honours, an unparsed one makes the pin ambiguous. --mode, --md
+# "-vm", "-vm=X"; another flag for a model, --fallback-model or --weak_model; a setting, Codex's -c model=X or
+# OPENAI_MODEL=X or model_id: X; a body, {"model": X} or {'modelName': X}. -m=X and --model=X ARE parsed, before this
+# check. Rather than guess which spelling the CLI honours, an unparsed one makes the pin ambiguous. --mode, --md
 # and -stream name none.
-UNPARSED_PIN = re.compile(r'(?is)-m|--model|--m(od?)?([=\s]|$)|--?[\w-]+-model\b|-[a-z0-9]{1,3}m([=\s]|$)|[\w.={-]*model\s*=|\s*[\w.=-]*\{.*models?"\s*:')
+UNPARSED_PIN = re.compile(r'(?is)-m|--model|--m(od?)?([=\s]|$)|--?[\w-]+[-_]model\b|-[a-z0-9]{1,3}m([=\s]|$)|[\w.={-]*model([-_.]?(id|name))?\s*[=:]|'
+                          r'''\s*[\w.=-]*\{.*models?([-_]?(id|name))?["']\s*:''')
 
 
 def pinned_models(argv) -> list[str]:
@@ -242,7 +244,7 @@ def pinned_models(argv) -> list[str]:
             out.append(next(it, ""))
         elif a.startswith(("--model=", "-m=")):
             out.append(a.split("=", 1)[1])
-        elif UNPARSED_PIN.match(a) or re.match(r"(?i)-[a-z0-9]{1,3}m\S", a) and _named(a):      # -vmKimi-K3; -prompt names none
+        elif UNPARSED_PIN.match(a) or re.match(r"(?i)-[a-z0-9]{1,3}m\S", a) and _named(" ".join((a, a[3:], a[4:], a[5:]))):      # -vmKimi-K3, -pmo4; -prompt names none
             out.append(f"<unparsed {a!r}>")
     return out
 

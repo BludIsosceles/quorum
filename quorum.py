@@ -137,7 +137,7 @@ _SWE_2_1 = r"swe-0*2[-.]+0*1(?!\d)"
 # The same as a name inside another id, in any spelling and however far on: swe2.1, swe.2.1, swe-v2.1,
 # swe-2-2.1; but 1.2.1 is another version, and 2027-02-01 a day. _named() asks of every name that ends in a
 # figure that no other figure follow.
-_SWE_2_1_NAMED = r"swe.*?(?<!\d)(?<!\d\.)(?<!\d{4}[-.])0*2[^a-z0-9]+0*1"
+_SWE_2_1_NAMED = r"swe.*?(?<!\d)(?<!\d\.)(?<!\d{4}-)0*2[^a-z0-9]+0*1"
 
 MODEL_FAMILIES: list[tuple[str, str]] = [
     ("qwen\\d[\\d.]*(?=[-:_+]|$)", "qwen"),

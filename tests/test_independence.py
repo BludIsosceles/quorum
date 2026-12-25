@@ -191,7 +191,7 @@ def odd_pin_spellings_refused(root):
     for argv in (["x", "-mKimi-K3", "-m", "Qwen3.8-Max"], ["x", "-m", "Qwen3.8-Max", "--model Kimi-K3"],
                  ["x", "-m", "Qwen3.8-Max", "--model=Kimi-K3"], ["x", "-m", "Qwen3.8-Max", "-m", "GLM-5.3"],
                  ["x", "-vm", "Kimi-K3", "-m", "Qwen3.8-Max"], ["x", "-m", "Qwen3.8-Max", "-Qxvm", "Kimi-K3"],
-                 *(["x", "-m", "Qwen3.8-Max", *more] for more in (["-vm=Kimi-K3"], ["-vm Kimi-K3"], ["-vmKimi-K3"], ["-vmkimi-k3"], ["-1m", "Kimi-K3"], ["-M", "Kimi-K3"], ["-M=Kimi-K3"], ["-MKimi-K3"], ["-m Kimi-K3"],
+                 *(["x", "-m", "Qwen3.8-Max", *more] for more in (["-vm=Kimi-K3"], ["-vm=some-model"], ["-vm", "some-model"], ["-vm Kimi-K3"], ["-vmKimi-K3"], ["-vmkimi-k3"], ["-1m", "Kimi-K3"], ["-M", "Kimi-K3"], ["-M=Kimi-K3"], ["-MKimi-K3"], ["-m Kimi-K3"],
                    ["--m", "Kimi-K3"], ["--m=Kimi-K3"], ["--mo", "Kimi-K3"], ["--mod", "Kimi-K3"], ["--mod=Kimi-K3"], ["--mod Kimi-K3"], ["--MODEL", "Kimi-K3"], ["--Model=Kimi-K3"], ["--models", "Kimi-K3"], ["-model", "Kimi-K3"],
                    ["--fallback-model", "Kimi-K3"], ["--fallback-model=Kimi-K3"], ["--small-fast-model", "Kimi-K3"], ["-fallback-model", "Kimi-K3"], ["-c", "model=Kimi-K3"], ["-c", 'model = "Kimi-K3"'], ["-c", "profiles.a.model=x"], ["-c", "review_model=x"], ["--config=model=Kimi-K3"], ["-cmodel=Kimi-K3"], ["-c", "x={model=Kimi-K3}"],
                    ["--extra-body-json", '{"model": "kimi-k3"}'], ["--extra-body-json", ' {"models": ["kimi-k3"]}'], ["--extra-body-json", '{\n "reasoning": {},\n "model" : "kimi-k3"}'], ['--extra-body-json={"model":"kimi-k3"}'], ["--settings", '{"env": {"ANTHROPIC_MODEL": "kimi-k3"}}'])),
@@ -260,10 +260,10 @@ def derived_and_joint_ids_are_unknown(root):
     for a, b in (("nemo", "super"), ("super", "nemo"), ("nemo", "qoder")): refuses(UnknownFamilyError, lambda: vet(ROSTER[a], ROSTER[b]), f"{a} verifying {b}")
     for m in ("mistralai/mistral-5-flash", "mistralai/mistral-5-nano:free", "Mistral-5-Flash", "mistral-5-0-flash", "mistral-5.1-nano", "mistral-05", "mistral-5", "mistral-medium-5", "mistral-v5-large", "somehost/mistral-5-flash-ft", "mistral-large-4-from-mistral-5", "mistral-5-flash/mistral-large-4"):
         f, why = quorum.classify(m); assert f == UNKNOWN and "two lineages (mistral and nemotron)" in why, (m, f, why)      # Mistral 5: pretrained by the two together
-    for m in ("nvidia/nemotron-4-super", "nemotron-4", "nemotron-4.5-nano", "nvidia/nemotron-nano-4-12b", "nemotron-4-340b-instruct"):
+    for m in ("nvidia/nemotron-4-super", "nemotron-4", "nemotron-4.5-nano", "nvidia/nemotron-nano-4-12b", "nemotron-4-340b-instruct", "nemotron-04-super"):
         f, why = quorum.classify(m); assert f == UNKNOWN and "two lineages (nemotron and mistral)" in why, (m, f, why)
     for m, fam in (("mistralai/mistral-large-4-0", "mistral"), ("mistral-medium-3-5", "mistral"), ("mistral-small-2506", "mistral"), ("mistral-7b-instruct-v0.5", "mistral"), ("mistral-50-x", "mistral"), ("mistral-small-5b", "mistral"),
-                   ("nvidia/nemotron-3-super-120b-a12b", "nemotron"), ("nemotron-3-nano-4b", "nemotron"), ("nemotron-mini-4b-instruct", "nemotron"), ("nemotron-40-x", "nemotron"), ("nemotron-3.5-super-vl", "nemotron")):
+                   ("nvidia/nemotron-3-super-120b-a12b", "nemotron"), ("nemotron-3-nano-4b", "nemotron"), ("nemotron-mini-4b-instruct", "nemotron"), ("nemotron-40-x", "nemotron"), ("nemotron-3-super-4-bit", "nemotron"), ("nemotron-3.5-super-vl", "nemotron")):
         assert quorum.model_family(m) == fam, (m, quorum.classify(m))
     ROSTER["flash"] = stub("flash", "mistral", "mistralai/mistral-5-flash")
     for a, b in (("flash", "super"), ("super", "flash")): refuses(UnknownFamilyError, lambda: vet(ROSTER[a], ROSTER[b]), f"{a} verifying {b}")

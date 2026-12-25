@@ -76,8 +76,8 @@ copy and allowed pairs dispatch refused). `TARGET` is a harness name or a family
 sets the orchestrator family.
 
 **A lane has one model, named in one of those four ways.** Two different pins make it `unknown`, and so does an
-argument that a CLI may read as a model and quorum does not take apart: `-mID`, `-M ID`, `--mod ID`, a flag among others
-(`-vm ID`), another flag for a model (`--fallback-model ID`), or a setting (`model=ID`, `OPENAI_MODEL=ID`, `{"model": "ID"}`). All but the first
+argument that a CLI may read as a model and quorum does not take apart: `-mID`, `-M ID`, `--mod ID`, a flag among up to
+three others (`-vm ID`), another flag for a model (`--fallback-model ID`), or a setting (`model=ID`, `OPENAI_MODEL=ID`, `{"model": "ID"}`). All but the first
 passed up to v0.3, on the pin beside them. What a CLI reads from its own files or environment is not seen.
 
 **The overseer's family must be one the table can produce as well (v0.4).** Up to v0.3 any other word
@@ -122,7 +122,8 @@ after its name (`ergo-1.0`), which is one family with Nova (`nova`).
   pretrained with NVIDIA" by [Mistral's own page](https://docs.mistral.ai/models/mistral-5-flash). So is Nemotron 4,
   which NVIDIA [announced](https://nvidianews.nvidia.com/news/nvidia-launches-nemotron-coalition-of-leading-global-ai-labs-to-advance-open-frontier-models)
   on a base model of the two. **Nothing in such an id says so:** a model of two labs that nobody has told
-  this table of passes as one lab's. Since v0.4 the name of a model line counts anywhere in the id: in
+  this table of passes as one lab's. On 24 December 2026 the public cards of the listed models with open weights were
+  asked for a second lab; a closed model has no card, and those have not been asked. Since v0.4 the name of a model line counts anywhere in the id: in
   its path (`kimi-code/swe-2`), beside a digit or a sign (`gpt-5-1qwen`), and inside a longer word
   (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual` has `ling` in it, `answer` has
   `swe`, and the host SambaNova has `nova`. Give the id without its host there.

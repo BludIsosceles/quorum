@@ -196,7 +196,7 @@ def odd_pin_spellings_refused(root):
                    ["--fallback-model", "Kimi-K3"], ["--fallback-model=Kimi-K3"], ["--small-fast-model", "Kimi-K3"], ["-fallback-model", "Kimi-K3"], ["-c", "model=Kimi-K3"], ["-c", 'model = "Kimi-K3"'], ["-c", "profiles.a.model=x"], ["-c", "review_model=x"], ["--config=model=Kimi-K3"], ["-cmodel=Kimi-K3"], ["-c", "x={model=Kimi-K3}"],
                    ["--extra-body-json", '{"model": "kimi-k3"}'], ["--extra-body-json", ' {"models": ["kimi-k3"]}'], ["--extra-body-json", '{\n "reasoning": {},\n "model" : "kimi-k3"}'], ['--extra-body-json={"model":"kimi-k3"}'], ["--settings", '{"env": {"ANTHROPIC_MODEL": "kimi-k3"}}'],
                    ["--weak_model", "Kimi-K3"], ["--weak_model=Kimi-K3"], ["-weak_model", "x"], ["-c", "model_name=x"], ["-c", "model-id = x"], ["-c", "model.name=x"], ["--config", "model:Kimi-K3"], ["--config", "model: x"], ["--config", "a.modelId: x"],
-                   ["--data", "{'model': 'kimi-k3'}"], ["--data", '{"modelId":"kimi-k3"}'], ["--data", '{"model_id": "x"}'], ["--data", '{"model-name": "x"}'], ["--model_name", "x"], ["-pmo4"], ["-vpmo3-mini"], ["-abcmo1"], ["-PMO4"])),
+                   ["--data", "{'model': 'kimi-k3'}"], ["--data", '{"modelId":"kimi-k3"}'], ["--data", '{"model_id": "x"}'], ["--data", '{"model-name": "x"}'], ["--model_name", "x"], ["-pmo4"], ["-vpmo3-mini"], ["-abcmo1"], ["-PMO4"], ["-gemini-3-pro"], ["-gemma4"])),
                  ["env", "MODEL_ID=Kimi-K3", "x", "-m", "Qwen3.8-Max"], ["env", "MODELNAME=Kimi-K3", "x", "-m", "Qwen3.8-Max"],
                  ["env", "OPENAI_MODEL=Kimi-K3", "x", "-m", "Qwen3.8-Max"], ["env", "MODEL=Kimi-K3", "x", "-m", "Qwen3.8-Max"]):
         r = resolve(Harness("o", "qwen", argv, True, True, "free"))

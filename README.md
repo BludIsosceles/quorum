@@ -123,7 +123,11 @@ after its name (`ergo-1.0`), which is one family with Nova (`nova`).
   which NVIDIA [announced](https://nvidianews.nvidia.com/news/nvidia-launches-nemotron-coalition-of-leading-global-ai-labs-to-advance-open-frontier-models)
   on a base model of the two. **Nothing in such an id says so:** a model of two labs that nobody has told
   this table of passes as one lab's. On 24 December 2026 the public cards of the listed models with open weights were
-  asked for a second lab; a closed model has no card, and those have not been asked. Since v0.4 the name of a model line counts anywhere in the id: in
+  asked for a second lab, and on the 25th the pages of ten labs with closed ones. Only xAI's name a partner: Grok 4.5
+  to 4.7 were [made with Cursor](https://cursor.com/grok). Cursor's own models are not in this table, so they are
+  refused with everything; if you add them, Composer 2 and 2.5 are
+  [built on Kimi K2.5](https://cursor.com/blog/composer-2-5). The other labs say nothing of it, which proves nothing.
+  Since v0.4 the name of a model line counts anywhere in the id: in
   its path (`kimi-code/swe-2`), beside a digit or a sign (`gpt-5-1qwen`), and inside a longer word
   (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual` has `ling` in it, `answer` has
   `swe`, and the host SambaNova has `nova`. Give the id without its host there.

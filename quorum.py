@@ -154,7 +154,7 @@ MODEL_FAMILIES: list[tuple[str, str]] = [
     ("llama-", "meta"), ("muse-", "meta"),                   # Meta
     # NVIDIA, a list and no prefix: the lines that its own cards say it trained. Many others of the name are built on
     # Qwen, Mistral or Gemma: see ON_ANOTHERS_BASE. BASES.md has the line of each card.
-    ("nemotron-(3-(nano|super|ultra)|3\\.5-(super|lightning|bolt)|nano-(9|12)b-v2|cascade-2|mini-4b)(?=[-:+]|$)", "nemotron"),
+    ("nemotron-(3-(nano|super|ultra)|3[-.]5-(super|lightning|bolt)|nano-(9|12)b-v2|cascade-2|mini-4b)(?=[-:+]|$)", "nemotron"),
     ("mistral-", "mistral"),
     ("mercury-", "inception"),
     ("seed-", "seed"), ("doubao-", "seed"),                  # ByteDance Seed
@@ -187,15 +187,15 @@ UNRESOLVABLE_VENDORS = {
 # (id, the base, the lab whose name in the path makes it that lab's own model after all, if there is one)
 ON_ANOTHERS_BASE: list[tuple[str, str, str | None]] = [
     ("nemotron-(orchestrator|terminal|cascade-(8|14)b|research-goosereason|labs-(agent-context-aware-rerank|audio-visual-flamingo))(?![a-z\\d])", "Qwen", None),
-    ("nemotron-3(\\.5)?-(embed|rerank)(?![a-z\\d])", "Mistral's Ministral 3", None),
-    ("nemotron-(3(\\.5)?-)?content-safety(?![a-z\\d])", "Google's Gemma 3", None),
-    ("nemotron-3\\.5-bolt.*(?<![a-z\\d])e\\d", "Google's Gemma 4", None),                    # the small ones; Bolt itself is NVIDIA's
-    ("kimi-(dev|audio)(?![a-z])", "Qwen 2.5", None),
-    ("minimax-(h|music)-?3(?![a-z\\d])", "Qwen", None),
-    ("mimo-(v2[-.]6(?![-.a-z\\d])|.*(distil|(?<![a-z\\d.])9b(?![a-z\\d])))", "Qwen 3.5 (MiMo-V2.6-Distill-Qwen-9B, which Ollama calls mimo-v2.6; Xiaomi's own have another word there, mimo-v2.6-pro)", None),
-    ("deepseek-r1(?![a-z\\d]).*(?<![\\d.])(?!6(71|85)b)\\d+(\\.\\d+)?b(?![a-z\\d])", "Qwen or Llama (as every R1 whose size is not 671B)", None),
-    ("deepseek-.*(distil|(?<![a-z\\d.])(1\\.5|8|14|32|70)b(?![a-z\\d]))", "Qwen or Llama (as are all of DeepSeek's distills, and all it has of 1.5, 8, 14, 32 or 70B)", None),
-    ("deepseek-ocr-?2(?![a-z\\d])", "Qwen 2 (its encoder)", None),
+    ("nemotron-3([-.]5)?-(embed|rerank)(?![a-z\\d])", "Mistral's Ministral 3", None),
+    ("nemotron-(3([-.]5)?-)?content-safety(?![a-z\\d])", "Google's Gemma 3", None),
+    ("nemotron-3[-.]5-bolt.*(?<![a-z\\d])e\\d", "Google's Gemma 4", None),                    # the small ones; Bolt itself is NVIDIA's
+    ("kimi-(dev|audio)", "Qwen 2.5", None),
+    ("minimax-(h|music)-?3", "Qwen", None),
+    ("mimo-(v2[-.]6(?![-.a-z\\d])|.*(distil|(?<![a-z\\d])9b(?!it)))", "Qwen 3.5 (MiMo-V2.6-Distill-Qwen-9B, which Ollama calls mimo-v2.6; Xiaomi's own have another word there, mimo-v2.6-pro)", None),
+    ("deepseek-r1(?![a-z\\d]).*(?<!\\d)(?!6(71|85)b)\\d+(\\.\\d+)?b(?!it)", "Qwen or Llama (as every R1 whose size is not 671B)", None),
+    ("deepseek-.*(distil|(?<![a-z\\d])(1\\.5|8|14|32|70)b(?!it))", "Qwen or Llama (as are all of DeepSeek's distills, and all it has of 1.5, 8, 14, 32 or 70B)", None),
+    ("deepseek-ocr-?2", "Qwen 2 (its encoder)", None),
     ("deepseek-r1(?![-.a-z\\d]|:6(71|85)b)", "Qwen 3 (Ollama's name for an R1 of 8B; for DeepSeek's own write deepseek/deepseek-r1)", "deepseek"),
 ]
 
@@ -213,7 +213,8 @@ LINEAGE_TOKENS = {
     "qwen": "qwen", "qwq": "qwen", "qvq": "qwen", "kimi": "k3", "k3": "k3", "glm": "glm", "deepseek": "deepseek",
     "minimax": "minimax", "gemini": "gemini", "gemma": "gemini", "diffusiongemma": "gemini",
     "claude": "anthropic", "opus": "anthropic", "sonnet": "anthropic", "haiku": "anthropic",
-    "fable": "anthropic", "gpt": "openai", "codex": "openai", "grok": "grok", "(?<!o)llama": "meta",       # Ollama, a host, is no Llama
+    "fable": "anthropic", "gpt(?!q)": "openai", "codex": "openai", "grok": "grok",        # GPTQ is a way to make any model smaller
+    "(?<!(?<![a-z])o)llama": "meta",                         # Ollama, a host, is no Llama
     r"(?<![a-z])o[134](?!\d)": "openai",                    # o1, o3-mini, o4mini; turbo1 is no o1
     "muse": "meta", "minitron": "nemotron", "mistral": "mistral", "mixtral": "mistral",
     "nemo": "nemotron",                                      # Nemotron; and Mistral NeMo, which Mistral trained with NVIDIA

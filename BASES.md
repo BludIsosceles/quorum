@@ -114,4 +114,4 @@ DeepSeek-OCR-2's card says nothing of a base, and its paper does. The papers of 
 
 **What this cannot see:** a card that says nothing of a base; a model that is no public file; another host's short names;
 and a stranger's upload under a lab's name, which is taken at its word (`somebody/claude-opus-…`, on a Qwen). Of the
-21,203 public ids above that quorum still gives to one lab, 347 have a base of another lab's by their own cards.
+21,442 public ids above that quorum still gives to one lab, 347 have a base of another lab's by their own cards.

@@ -14,7 +14,7 @@ cross-family read, 2026-10-08). v3: every refusal asserts the exact rule that
 fired; each attack from that read is a test; ROSTER and the family table are
 deep-restored; no test dispatches a real agent CLI.
 """
-import copy, os, pathlib, re, subprocess, sys, tempfile, shutil, time, dataclasses
+import calendar, contextlib, copy, hashlib, io, json, os, pathlib, re, subprocess, sys, tempfile, shutil, time, dataclasses
 QDIR = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(QDIR))
 import quorum
@@ -142,11 +142,68 @@ def every_line_of_the_table_is_a_name_too(root):
             f, why = quorum.classify(joint); assert f == UNKNOWN and "two lineages" in why and any(l in why for l in labs), (joint, f, why)
     assert not left, f"no id here for {left}"
 
+def every_entry_of_the_tables_has_a_row(root):
+    """Each name is written here once more and not read from the table: with an entry gone, or given to another lab, a row fails. Until 26 December 2026
+    phi, mixtral, poolside, thudm and eight of the ten routers had none, which somebody else's planted faults showed and my own did not."""
+    for lab, names in {"qwen": "qwen qwq qvq tongyi", "k3": "kimi k3 k2 moonlight", "glm": "glm codegeex cogvlm cogagent", "deepseek": "deepseek", "minimax": "minimax abab", "gemini": "gemini gemma diffusiongemma learnlm lyria imagen veo",
+                       "anthropic": "claude opus sonnet haiku fable", "openai": "gpt codex whisper sora o1 o3 o4", "grok": "grok", "meta": "llama muse", "nemotron": "nemotron minitron nemo cosmos",
+                       "mistral": "mistral mixtral ministral devstral codestral magistral pixtral voxtral mathstral", "nova": "nova ergo titan", "inception": "mercury", "seed": "seed doubao bagel ui-tars uitars", "solar": "solar",
+                       "microsoft": "phi wizardlm bitnet", "hunyuan": "hunyuan hy3 hy-mt", "laguna": "laguna", "ling": "ling ring ming", "mimo": "mimo", "swe": "swe"}.items():
+        host, own = ("glm-5", "glm") if lab == "qwen" else ("qwen3-8b", "qwen")
+        for name in names.split():
+            f, why = quorum.classify(f"{host}-{name}"); assert f == UNKNOWN and why.startswith(f"names two lineages ({own} and {lab})"), (name, f, why)
+    models = {"openai": "gpt-5", "gemini": "gemini-3-pro", "meta": "llama-4-maverick", "nemotron": "nemotron-3-super", "mistral": "mistral-large-4-0", "anthropic": "claude-opus-5", "grok": "grok-4.7", "qwen": "qwen3-8b", "k3": "kimi-k3", "deepseek": "deepseek-v4",
+              "glm": "glm-5", "minimax": "minimax-m3", "seed": "seed-2-1-turbo", "nova": "ergo-1.0", "hunyuan": "hy3", "laguna": "laguna-s-2.1", "ling": "ling-3.2-air", "mimo": "mimo-v2.5", "inception": "mercury-2.5", "microsoft": "phi-4", "swe": "swe-2"}
+    for lab, firms in {"openai": "openai", "gemini": "google deepmind google-deepmind", "meta": "meta meta-llama facebook meta-ai", "nemotron": "nvidia", "mistral": "mistralai", "anthropic": "anthropic", "grok": "x-ai xai-org", "qwen": "qwen alibaba-nlp",
+                       "k3": "moonshotai moonshot", "deepseek": "deepseek deepseek-ai", "glm": "z-ai zai-org thudm zhipuai zhipu", "minimax": "minimax minimaxai", "seed": "bytedance-seed bytedance", "nova": "amazon", "hunyuan": "tencent",
+                       "laguna": "poolside poolsideai", "ling": "inclusionai", "mimo": "xiaomi", "inception": "inception inceptionlabs", "microsoft": "microsoft", "swe": "cognition cognition-ai"}.items():
+        host, own = ("glm-5", "glm") if lab == "qwen" else ("qwen3-8b", "qwen")
+        for firm in firms.split():
+            f, why = quorum.classify(f"{firm}/{host}"); assert f == UNKNOWN and (f"vendor path {firm} is {lab}; the model line is {own}" in why or f"({own} and {lab})" in why), (firm, f, why)
+            letters = re.sub("[^a-z]", "", firm)                          # however its letters are parted: then no name of a model line stands in it, and the entry alone sees it
+            for path in (".".join(letters), "-".join(letters), "_".join(letters), f"openrouter/{' '.join(letters)}"):
+                f, why = quorum.classify(f"{path}/{host}"); assert f == UNKNOWN and f" is {lab}; the model line is {own}" in why, (path, f, why)
+                assert quorum.classify(f"{path}/{models[lab]}")[0] == (lab if lab != "microsoft" else UNKNOWN), (path, quorum.classify(f"{path}/{models[lab]}"))
+            for whose, m in models.items():                              # its own is its own, whatever host stands before it, and nobody else's is; for Microsoft's, quorum vouches for none
+                for path in (firm, f"openrouter/{firm}"): assert quorum.classify(f"{path}/{m}")[0] == (lab if whose == lab and lab != "microsoft" else UNKNOWN), (path, m, quorum.classify(f"{path}/{m}"))
+    for alias in "auto ultimate performance efficient lite sonus cantus adaptive fusion default".split():
+        for m in (alias, alias.upper(), f"somehost/{alias}", f"openai/{alias}"): assert quorum.classify(m) == (ROUTED, "a routed alias"), (m, quorum.classify(m))
+
+def a_name_begins_and_ends_where_its_line_says(root):
+    """Of the table's lines some want a number, some a dash, and some are the whole of a name: each with all that may follow it, and with what may not."""
+    fam = quorum.model_family
+    for line, lab in (("qwen", "qwen"), ("glm-", "glm"), ("gemini-", "gemini"), ("gemma-", "gemini"), ("swe-", "swe"), ("gpt-", "openai"), ("grok-", "grok"), ("ergo-", "nova"), ("hy", "hunyuan")):
+        for number in ("3", "12", "3.5", "3.12", "31.25"):
+            for end in ("", "-max", ":free", "+x", "_x", " x"): assert quorum.classify(line + number + end) == (lab, "pinned"), (line + number + end, quorum.classify(line + number + end))
+            for run in ("x", "foo", "x-max", "@x", "(x)", "~x", "[1m]"): assert fam(line + number + run) == UNKNOWN, (line + number + run, quorum.classify(line + number + run))
+        for m in (f"{line}x", f"{line}x-3", f"my-{line}3", f"my{line}3"): assert fam(m) == UNKNOWN, (m, quorum.classify(m))
+    for line, lab in (("kimi", "k3"), ("deepseek", "deepseek"), ("minimax", "minimax"), ("diffusiongemma", "gemini"), ("claude", "anthropic"), ("gpt-oss", "openai"), ("llama", "meta"), ("muse", "meta"), ("mistral", "mistral"), ("mercury", "inception"),
+                      ("seed", "seed"), ("doubao", "seed"), ("nova", "nova"), ("hunyuan", "hunyuan"), ("laguna", "laguna"), ("ling", "ling"), ("mimo", "mimo")):
+        for m in (f"{line}-x", f"{line}-4-x", f"{line}_x", f"{line} x", f"host/{line}-x:free"): assert quorum.classify(m) == (lab, "pinned"), (m, quorum.classify(m))
+        for m in (line, f"{line}x", f"{line}x-1", f"{line}.x", f"{line}:x", f"my-{line}-x", f"my{line}-x"): assert fam(m) == UNKNOWN, (m, quorum.classify(m))
+    for line, lab in (("k3", "k3"), ("opus", "anthropic"), ("sonnet", "anthropic"), ("haiku", "anthropic"), ("fable", "anthropic"), ("codex", "openai"), ("swe", "swe")):
+        assert fam(line) == fam(line.upper()) == fam(f"host/{line}") == lab, (line, quorum.classify(line))
+        for m in (f"{line}-x", f"{line}x", f"{line}:x", f"my-{line}", f"my{line}"): assert fam(m) == UNKNOWN, (m, quorum.classify(m))
+    for line in "3-nano 3-super 3-ultra 3.5-super 3-5-super 3.5-lightning 3-5-lightning 3.5-bolt 3-5-bolt nano-9b-v2 nano-12b-v2 cascade-2 mini-4b".split():
+        for end in ("", "-x", "_x", ":free", "+x"): assert quorum.classify(f"nemotron-{line}{end}") == ("nemotron", "pinned"), (line, end, quorum.classify(f"nemotron-{line}{end}"))
+        for m in (f"nemotron-{line}x", f"nemotron-{line}.1", f"nemotron-{line}@x", f"my-nemotron-{line}", f"nemotron{line}"): assert fam(m) == UNKNOWN, (m, quorum.classify(m))
+
 def a_firms_name_counts_as_a_part_of_the_path_alone(root):
     for m, fam in (("google-vertex/claude-opus-5-6", "anthropic"), ("amazon-bedrock/claude-opus-5-6", "anthropic"), ("azure/openai/gpt-5", "openai"), ("nvidia-nim/gpt-oss-120b", "openai"), ("xai/grok-4.7", "grok"),
                    ("kimi-k3-openai", "k3")):                                # the README says that the last is left open
         assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
     f, why = quorum.classify("sambanova/deepseek-v4-pro"); assert f == UNKNOWN and "nova" in why, (f, why)
+
+def what_only_an_odd_spelling_shows(root):
+    """51 breaks of the code had passed every test here, each with a reason why it can change nothing. Strings drawn from the patterns themselves
+    proved fifteen of the reasons wrong (26 December 2026). No model or program is known by these spellings; what quorum says of them is fixed all the same."""
+    for m, base in (("qwen/nemotron-terminal-8b", "Qwen"), ("qwen/nemotron-3-rerank-8b", "Mistral's Ministral 3"), ("qwen/nemotron-3-content-safety", "Google's Gemma 3"), ("qwen/nemotron-3.5-bolt.e4b", "Google's Gemma 4")):
+        f, why = quorum.classify(m); assert f == UNKNOWN and why.startswith(f"built on {base}, "), (m, f, why)                  # a qwen in the path makes no Nemotron Qwen's own
+    for m in ("my-kimi-dev-72b", "huihui-nemotron-terminal-8b", "x-deepseek-ocr-2"): assert quorum.classify(m) == (UNKNOWN, "not in MODEL_FAMILIES"), (m, quorum.classify(m))      # a base is told of an id that begins with the name
+    assert quorum.classify("deepseek-r1-7.b") == ("deepseek", "pinned"), quorum.classify("deepseek-r1-7.b")                  # a size has a figure after its point
+    of = lambda *more: resolve(Harness("o", "openai", ["codex", "-m", "gpt-5", *more], True, True, "free")).family
+    for more in (["-_models", "high"], ["-_model", "gpt-5-mini"], ["--small-model2", "gpt-5-mini"], ["--x-model2", "high"], ["-vvvvmkimi-k3"]): assert of(*more) == "openai", more      # the last is a limit, and the README names it
+    for more in (["-_model", "kimi-k3"], ["--x-model2", "kimi-k3"], ["-vvvvm", "kimi-k3"], ["-vvvmkimi-k3"]): assert of(*more) == UNKNOWN, more
 
 def routed_alias_refused_as_verifier(root):
     o = setup(root)
@@ -172,9 +229,10 @@ def new_lane_on_routed_alias_refused(root):
     refuses(RoutedFamilyError, lambda: o.dispatch("m", "x", "qoder-auto", verifies="w"), "qoder -m Auto")
 
 def routed_label_variants(root):
-    for lab in ("routed-unknown ", "ROUTED-UNKNOWN", "routed unknown"):
+    for lab in ("routed-unknown ", "ROUTED-UNKNOWN", "routed unknown", "routed  unknown", "routed_ unknown"):
         h = dataclasses.replace(ROSTER["qoder-ultimate"], family=lab)
         assert resolve(h).family == ROUTED, f"{lab!r} not treated as routed"
+        assert resolve(dataclasses.replace(ROSTER["qoder"], family=lab)).family == ROUTED, f"{lab!r}: a lane that calls itself routed is that, though its pin is one model"
 
 def argv_pin_cannot_be_edited(root):
     try:
@@ -198,12 +256,14 @@ def odd_pin_spellings_refused(root):
                    ["--weak_model", "Kimi-K3"], ["--weak_model=Kimi-K3"], ["-weak_model", "x"], ["-c", "model_name=x"], ["-c", "model-id = x"], ["-c", "model.name=x"], ["--config", "model:Kimi-K3"], ["--config", "model: x"], ["--config", "a.modelId: x"],
                    ["--data", "{'model': 'kimi-k3'}"], ["--data", '{"modelId":"kimi-k3"}'], ["--data", '{"model_id": "x"}'], ["--data", '{"model-name": "x"}'], ["--model_name", "x"], ["-pmo4"], ["-vpmo3-mini"], ["-abcmo1"], ["-PMO4"], ["-gemini-3-pro"], ["-gemma4"],
                    ["--fallback-models", "x"], ["--fallback-models=x"], ["--backup_models", "x"], ["--weak_model_id", "x"], ["--weak-model-id=x"], ["-c", '"model"="x"'], ["-c", " model=x"], ["-c", "\tmodel: x"], ["-c", 'a={ model = "x" }'], ["-c", "a={b=1, model = x}"], ["-c", 'a={"b"={model="x"}}'], ["-c", '"a.model" : x'],
-                   ["-1mKimi-K3"], ["-2mo3"], ["-abmo4"], ["-xMo4"], ["{\n \"model\": \"x\"}"],
+                   ["-1mKimi-K3"], ["-2mo3"], ["-abmo4"], ["-xMo4"], ["-c", '"a"={model="x"}'], ["-c", "'a'={model='x'}"], ["-c", 'a.b={model="x"}'], ['-a={"model": "x"}'], ["--data", "{{model: x}}"], ["{\n \"model\": \"x\"}"],
                    ["-Qxvm", "x"], ["-1m", "x"], ["--mo", "x"], ["--m", "x"], ["--mod=x"], ["--fallback-models x"], ["--config=model=x"], ["-cmodel=x"], ["-c", "'model'='x'"], ["--data", '{"modelId":"x"}'], ["--data", '{"model.id": "x"}'], ["--data", '{"a.model": "x"}'], ["--data", '{"a-model": "x"}'])),
                  ["env", "MODEL_ID=Kimi-K3", "x", "-m", "Qwen3.8-Max"], ["env", "MODELNAME=Kimi-K3", "x", "-m", "Qwen3.8-Max"],
                  ["env", "OPENAI_MODEL=Kimi-K3", "x", "-m", "Qwen3.8-Max"], ["env", "MODEL=Kimi-K3", "x", "-m", "Qwen3.8-Max"]):
         r = resolve(Harness("o", "qwen", argv, True, True, "free"))
         assert r.family == UNKNOWN, f"{argv} resolved {r.family!r}"
+        alike = [re.sub("(?i)kimi-k3|some-model", "zephyr-7b", a) for a in argv]           # and with a model that the table does not know, which the spelling alone can show
+        if alike != argv and not re.fullmatch("-[v1]mzephyr-7b", alike[-1]): assert resolve(Harness("o", "qwen", alike, True, True, "free")).family == UNKNOWN, f"{alike} was seen for the model's name alone"
     for argv in (["x", "--max-output-tokens", "8", "-m", "Qwen3.8-Max"], ["x", "-prism", "-m", "Qwen3.8-Max"], ["x", "-p", "a poem", "-m", "Qwen3.8-Max", "--rm", "a-vm", "-vmx"],
                  *(["x", "-m", "Qwen3.8-Max", *more] for more in (["--mode", "plan"], ["--mode=plan"], ["-stream"], ["-system", "you"], ["--max-turns", "3"], ["-c", "model_reasoning_effort=high"], ["-c", "model_provider=x"], ["--no-models-cache"], ["--remodel"], ["--md"], ["--md", "x"], ["--extra-body-json", '{"reasoning": {"effort": "high"}}'], ["-p", 'a case {"model": "x"}'], ["-p", "models = 3"],
                    ["-p", "what model = that is"], ["-p", "a -vm and --model"], ["-p", "Kimi-K3 wrote this"], ["--api-key-env", "KIMI_API_KEY"], ["-prompt", "x"], ["-prompt=x"], ["-cmo2"], ["-xo4"], ["-abcdmo4"], ["--data", '{"model_family": "x"}'], ["--data", '{"modelled": 1}'], ["--data", '{"model_names": []}'], ["-c", "model_ids=3"], ["-c", "model.names=3"], ["-c", "model id=3"], ["--remodel", "x"], ["--re_modelled", "x"], ["--backup-models-cache"], ["--backup_modelx", "x"], ["-c", "a={ mode = 1 }"], ["-c", "a={b=1, modelled=2}"], ["-timing"], ["-warming"], ["-naming"], ["-forming"], ["-xmK"], ["-xmi"], ["-1m2"], ["http://host/model:8000"], ["--", "-"], ["-"], ["--"], [""]))):
@@ -212,6 +272,8 @@ def odd_pin_spellings_refused(root):
 def label_contradicting_pin_refused(root):
     o = setup(root); ROSTER["liar"] = stub("liar", "stubb", "stuba-9")   # says stubb, runs stuba
     refuses(UnknownFamilyError, lambda: o.dispatch("m", "x", "liar", verifies="w"), "label vs pin")
+    for label in ("unknown", "UNKNOWN ", "", "made-up", "kimi", "glm"):      # a lane that says "unknown" of itself does not become its pin's
+        r = resolve(Harness("x", label, ["x", "-m", "qwen3-8b"], True, True, "free")); assert r.family == UNKNOWN and r.why.startswith(f"declared {label!r} but pin 'qwen3-8b' is family 'qwen'"), (label, r)
 
 def unrecognised_model_refused(root):
     for mid in ("zephyr-7b", "nemotronx", "some/new-model", "gptx", "opus-x", "swe-xyz", "codexified",
@@ -246,11 +308,22 @@ def fleet_coverage(root):
     bad = {m: (quorum.model_family(m), f) for m, f in FLEET.items() if quorum.model_family(m) != f}
     assert not bad, f"fleet pins resolve wrongly: {bad}"
 
+def what_a_caller_gets(root):
+    assert Op._sha(pathlib.Path(root) / "no-such-file") == "—"
+    o = setup(root); o.jobs["w"]["family"] = " STUBA"; assert o.dispatch("v", "x", "b", verifies="w", min_bytes=1)["verifies"] == "w"      # a family is one name in capitals too, in a record as elsewhere
+    assert quorum.unresolvable("qwen3-8b") is None and quorum.unresolvable("solar") == quorum.classify("solar")[1] and quorum.unresolvable("auto") is None      # a routed alias is known for what it is
+    for m, both in (("swe-2.1", {"swe"}), ("qwen3-8b", set()), ("zephyr-7b", set())): assert type(quorum.also(m)) is frozenset and quorum.also(m) == both, (m, quorum.also(m))
+    for argv in ([], ["-m", "swe-2"], ["-m", "swe-2", "-m", "glm-5"], ["-vm=glm-5"]): assert resolve(Harness("r", "Routed Unknown", ["x", *argv], True, True, "free")).family == ROUTED, argv      # called routed, it is that, whatever its pins say
+    for v, t, side in ((ROSTER["qoder-ultimate"], "qwen", "verifier"), (ROSTER["qoder"], ROUTED, "target"), (ROSTER["qoder"], ROSTER["qoder-ultimate"], "target"), (ROSTER["qoder-ultimate"], ROUTED, "verifier")):
+        try: vet(v, t); raise AssertionError(f"{v.name} verifying {t} allowed")
+        except RoutedFamilyError as e: assert f": the {side} is served by a routed alias" in str(e), e
+
 def unresolvable_ids_say_why(root):
     for m, word in (("stealth/ox-alpha", "undisclosed"), ("stealth/claude-opus-5-5", "undisclosed"),
                     ("foo/stealth/claude-opus-5-5", "undisclosed"), ("stealth/nested/ox-alpha", "undisclosed"),
                     ("mistralai/mistral-nemotron", "two lineages"), ("upstage/solar-pro4", "Phi-3"),
-                    ("nvidia/qwen3-finetune", "vendor path"), ("thinkingmachines/inkling", "not in")):
+                    ("nvidia/qwen3-finetune", "vendor path"), ("thinkingmachines/inkling", "not in"),
+                    ("solar", "Phi-3"), ("somehost/solar", "Phi-3"), ("solarx", "not in"), ("solar@x", "not in"), ("swe-21x", "not in"), ("swe-2.1x", "run onto its version")):
         r = resolve(Harness("x", "glm", ["x", "--model", m], True, True, "free"))
         assert r.family == UNKNOWN and word in r.why, (m, r)
 
@@ -291,7 +364,7 @@ def a_model_on_another_labs_base_is_refused_with_its_base(root):
                       ("Qwen 3 (Ollama's name for an R1 of 8B; for DeepSeek's own write deepseek/deepseek-r1)", ("deepseek-r1", "DeepSeek-R1:latest", "ollama/deepseek-r1", "somehost/deepseek-r1:latest", "xiaomi-x/deepseek-r1", "deepseek-r1:cloud", "deepseek-r1@x", "deepseek-r1[1m]"))):
         for m in ids: assert quorum.classify(m) == (UNKNOWN, f"built on {base}, so it is two labs' though its name shows one. quorum v0.3 took it for one lab's: see BASES.md") and quorum.also(m) == set(), (m, quorum.classify(m))
     for m, fam in (("kimi-k2.6", "k3"), ("minimax-m3", "minimax"), ("minimax-music-2.5", "minimax"), ("minimax-h2", "minimax"), ("mimo-v2.6-pro", "mimo"), ("mimo-v2-6-pro", "mimo"), ("mimo-7b-rl", "mimo"), ("mimo-19b", "mimo"), ("mimo-7b-a9b", "mimo"), ("mimo-7b-9bit", "mimo"), ("mimo-v2.60", "mimo"), ("mimo-v2.5", "mimo"), ("mimo-v206", "mimo"), ("mimo-v2.6.1", "mimo"), ("mimo-v2.6b", "mimo"), ("xiaomi/mimo-v2.6-flash:free", "mimo"), ("XiaomiMiMo/MiMo-V2.6-Pro-RL", "mimo"),
-                   ("deepseek/deepseek-r1", "deepseek"), ("deepseek-ai/DeepSeek-R1", "deepseek"), ("openrouter/deepseek/deepseek-r1", "deepseek"), ("deepseek/deepseek-r1:latest", "deepseek"), ("deepseek/deepseek-r1:free", "deepseek"), ("deepseek-r1-0528", "deepseek"), ("deepseek-r1-zero", "deepseek"), ("deepseek-r1:671b", "deepseek"), ("deepseek-r1:685b", "deepseek"),
+                   ("deepseek/deepseek-r1", "deepseek"), ("deepseek-ai/DeepSeek-R1", "deepseek"), ("openrouter/deepseek/deepseek-r1", "deepseek"), ("deepseek/deepseek-r1:latest", "deepseek"), ("deepseek/deepseek-r1:free", "deepseek"), ("deepseek-r1-0528", "deepseek"), ("deepseek-r1-base", "deepseek"), ("deepseek-r1x-7b", "deepseek"), ("deepseek-r1-zero", "deepseek"), ("deepseek-r1:671b", "deepseek"), ("deepseek-r1:685b", "deepseek"),
                    ("deepseek-r1:671b-0528-q4_K_M", "deepseek"), ("deepseek-r1-685b", "deepseek"), ("deepseek-r1:671b-4bit", "deepseek"), ("deepseek-r10", "deepseek"), ("deepseek-r10-9b", "deepseek"), ("deepseek-r1.5", "deepseek"), ("deepseek-r1t2-chimera", "deepseek"), ("deepseek/deepseek-r1:cloud", "deepseek"),
                    ("deepseek-coder-1.3b-base", "deepseek"), ("deepseek-coder-6.7b-instruct", "deepseek"), ("deepseek-llm-7b-chat", "deepseek"), ("deepseek-moe-16b", "deepseek"), ("deepseek-coder-33b", "deepseek"), ("deepseek-llm-67b", "deepseek"), ("deepseek-v4-18b", "deepseek"), ("deepseek-v4-a8b", "deepseek"), ("deepseek-v4-8bit", "deepseek"), ("deepseek-v4-105b", "deepseek"),
                    ("deepseek-ocr", "deepseek"), ("deepseek-ocr-3", "deepseek"), ("deepseek-ai/deepseek-v3-gptq-int4", "deepseek"), ("Qwen/Qwen3-30B-A3B-GPTQ-Int4", "qwen"), ("qwen3-8b-gptqmodel-4bit", "qwen")):
@@ -304,10 +377,10 @@ def a_model_on_another_labs_base_is_refused_with_its_base(root):
 
 def nvidias_entry_is_a_list(root):
     """Under one name it publishes its own models and other labs'. Only the lines that its cards say it trained are its own; no other is guessed at."""
-    for m in ("nemotron", "nemotron-3", "nemotron-3-superb", "nemotron-3.5-nano", "nemotron-3.5-ultra", "nemotron-nano-9b", "nemotron-nano-9b-v21", "nemotron-nano-8b-v2", "nemotron-cascade-20b", "nemotron-cascade-3", "nemotron-mini", "nemotron-mini-8b", "nemotron-h-56b", "nemotron-terminal2", "nemotron-cascade-8bis", "nemotron-3-embedded", "nemotron-content-safetynet", "nemotron-3-8b-base-4k", "nemotron-40-x", "nemotron-315-super", "nemotron-5-ultra",
+    for m in ("nemotron", "nemotron-3", "nemotron-3-superb", "nemotron-3.5-nano", "nemotron-3.5-ultra", "nemotron-nano-9b", "nemotron-nano-9b-v21", "nemotron-nano-8b-v2", "nemotron-cascade-20b", "nemotron-cascade-3", "nemotron-mini", "nemotron-mini-8b", "nemotron-h-56b", "nemotron-terminal2", "nemotron-cascade-8bis", "nemotron-3-embedded", "nemotron-3-embed2", "nemotron-content-safetynet", "nemotron-content-safety4", "nemotron-3-8b-base-4k", "nemotron-40-x", "nemotron-315-super", "nemotron-5-ultra",
               "nemotron-70b-instruct", "nvidia/nemotron-super-49b-v1", "nemotron-ultra-253b", "nemotron-nano-8b-v1", "nemotron-nano-4b-v1.1", "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16"):      # five of these are on Llama, by their full names
         assert quorum.classify(m) == (UNKNOWN, "not in MODEL_FAMILIES"), (m, quorum.classify(m))
-    for m in ("nvidia/nemotron-3-nano-30b-a3b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "nemotron-3-super", "nemotron-3-ultra+x", "nvidia/nemotron-3-ultra-550b-a55b:free", "nemotron-3.5-lightning", "nemotron-3-5-lightning", "nemotron_3_5_bolt_74b", "nvidia/nemotron-3.5-super-vl:free", "nemotron-3.5-bolt", "nemotron-3.5-bolt:latest", "nvidia/nemotron-3.5-bolt-74b-a9b", "nemotron-3.5-bolt-release4",
+    for m in ("nvidia/nemotron-3-nano-30b-a3b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "nemotron-3-super", "nemotron-3-ultra+x", "nvidia/nemotron-3-ultra-550b-a55b:free", "nemotron-3.5-lightning", "nemotron-3-5-lightning", "nemotron_3_5_bolt_74b", "nvidia/nemotron-3.5-super-vl:free", "nemotron-3.5-bolt", "nemotron-3.5-bolt:latest", "nvidia/nemotron-3.5-bolt-74b-a9b", "nemotron-3.5-bolt-release4", "nemotron-3.5-bolt-74e2",
               "nvidia/nemotron-nano-9b-v2:free", "nvidia/nemotron-nano-12b-v2-vl", "nemotron-cascade-2", "nemotron-cascade-2-30b-a3b", "nemotron-mini-4b"):
         assert quorum.classify(m) == ("nemotron", "pinned"), (m, quorum.classify(m))
 
@@ -338,10 +411,11 @@ def another_labs_model_as_any_value_makes_the_pin_unknown(root):
     def of(*more, pin="gpt-5", fam="openai"): return resolve(Harness("o", fam, ["codex", "-m", pin, *more], True, True, "free"))
     for more in (["--advisor", "kimi-k3"], ["--advisor=kimi-k3"], ["--editor=openrouter/moonshotai/kimi-k3"], ["-o", "model", "kimi-k3"], ["--route", "moonshotai/kimi-k3:free,openai/gpt-5"], ["-d", "temp=0&model=kimi-k3"], ["--config", "a.planner:kimi-k3"], ["--config", "a:b:kimi-k3"],
                  ["-c", 'migrations={"gpt-5"="kimi-k3"}'], ["-c", 'plan=["gpt-5","kimi-k3"]'], ["-c", "plan=[gpt-5|kimi-k3]"], ["-c", "a=(kimi-k3)"], ["-c", "a='kimi-k3'"], ["-c", "a;kimi-k3"], ["kimi-k3"], ["--planner", "opus"], ["--planner", "Qwen3.8-Max"], ["--planner", "KIMI-K3"], ["--a", "x", "--b", "k3"], ["--b", "swe-2.1"],
+                 ["--advisor", "kimi_k3"], ["--advisor=Kimi_K3"], ["--advisor", "glm_5.3"], ["-akimi_k3"], ["--advisor", "qwen3_8b"], ["--advisor", "KIMI_k3"], ["--advisor", "kimi-k3.latest"], ["--advisor", "kimi-k3.x"], ["--advisor", "KIMI_K3-turbo"], ["--advisor", "moonshot.ai/kimi-k3"], ["--advisor", "KIMI_"], ["--advisor=kimi-k3.turbo1"],
                  ["-akimi-k3"], ["-aqwen3.8"], ["-Aqwen3.8"], ["-1qwen3.8"], ["-vaqwen3.8"], ["-xvaqwen3.8"], ["-wxvaqwen3.8"], ["-aopenrouter/moonshotai/kimi-k3"], ["-agpt-5,kimi-k3"], ["-ax:kimi-k3"], ["-a=kimi-k3"], ["-d", "a&kimi-k3"], ["-c", "{kimi-k3}"], ["-c", "[kimi-k3"], ["-c", "[swe-2.1]"], ["-c", "(swe-2.1)"]):
         r = of(*more); assert r.family == UNKNOWN and "several models" in r.why and "<unparsed" in r.why, (more, r)
     for more in (["--advisor", "gpt-5.1"], ["--advisor", "some-model"], ["--permission", "auto"], ["--seed", "42"], ["--sampling", "0.7"], ["--key-env", "KIMI_API_KEY"], ["--key-env=KIMI_API_KEY"], ["--dir", "/data/kimi-k3"], ["--dir", "./kimi-k3"], ["--dir=../kimi-k3"], ["--dir", "~/kimi-k3"], ["--notes", "kimi-k3.md"],
-                 ["--notes=runs/kimi-k3-answer.json"], ["--sound", "kimi-k3.mp3"], ["--url", "https://host/v1"], ["-p", "compare with kimi-k3"], ["-p", "kimi-k3\nand"], ["-p", "{prompt}"], ["--kimi-k3"], ["--provider", "deepseek"], ["--reviewer", "codex"], ["", "=", ":", ",,"],
+                 ["--notes=runs/kimi-k3-answer.json"], ["--notes", "kimi-k3.MD"], ["--notes", "kimi-k3.ipynb"], ["--key", "KIMI_K3"], ["--key", "HY3_KEY"], ["--key", "SWE_2_KEY"], ["--sound", "kimi-k3.mp3"], ["--url", "https://host/v1"], ["-p", "compare with kimi-k3"], ["-p", "kimi-k3\nand"], ["-p", "{prompt}"], ["--kimi-k3"], ["--provider", "deepseek"], ["--reviewer", "codex"], ["", "=", ":", ",,"],
                  ["-agpt-5.1"], ["-asome-word"], ["-C/data/kimi-k3"], ["-C./kimi-k3"], ["-C../kimi-k3"], ["-C~/kimi-k3"], ["-oqwen3.md"], ["-oqwen3.json"], ["--notes", "kimi-k3.json"], ["-p", "-aqwen3 is no option here"], ["-ab"], ["-a"], ["-"]):
         r = of(*more); assert r.family == "openai", (more, r)
     assert of("--advisor", "kimi-k3.5").family == UNKNOWN == of("--advisor", "qwen3.8").family                         # a version is no file's ending
@@ -351,6 +425,7 @@ def another_labs_model_as_any_value_makes_the_pin_unknown(root):
     qwen = lambda *argv: resolve(Harness("o", "qwen", [*argv, "-m", "Qwen3.8-Max"], True, True, "free")).family                    # codex is a program too; codex/gpt-5.3 is none
     assert qwen("npx", "codex") == qwen("env", "A=1", "codex", "exec") == "qwen" and qwen("x", "--advisor", "codex/gpt-5.3") == UNKNOWN
     r = resolve(Harness("o", "openai", ["x", "run", "qwen3:8b"], True, True, "free")); assert r.family == UNKNOWN and "several models" not in r.why, r
+    for flag in ("--model=", "-m="): assert quorum.pinned_models(["x", f"{flag}a=qwen3-8b"]) == ["a=qwen3-8b"] and resolve(Harness("o", "qwen", ["x", f"{flag}a=qwen3-8b"], True, True, "free")).family == UNKNOWN      # all after the first sign
     assert quorum.pinned_models(["x", "-m", "gpt-5", "--advisor", "kimi-k3"]) == ["gpt-5", "<unparsed 'kimi-k3'>"] and quorum.pinned_models(["x", "--advisor", "kimi-k3"]) == []
 
 def swe_2_1_counts_with_two_labs(root):
@@ -378,7 +453,7 @@ def a_lab_named_anywhere_is_seen(root):
                    ("qwen3-hy-mt2-7b", "qwen and hunyuan"), ("qwen3-uitars-7b", "qwen and seed"), ("qwen3-32bui-tars", "qwen and seed"), ("qwen3-2uitars", "qwen and seed"), ("qwen3-ring-2.6-1t", "qwen and ling"), ("gpt-5-ring", "openai and ling"), ("qwen3-Ming-lite", "qwen and ling"), ("ring/glm-5", "glm and ling"), ("qwen3-2ring", "qwen and ling"),
                    ("qwen3-2o3", "qwen and openai"), ("qwen3-1o3mini", "qwen and openai"), ("qwen3-nemoguard-8b", "qwen and nemotron"),
                    ("glm-5-qvq", "glm and qwen"), ("llama-3.1-minitron-4b", "meta and nemotron"), ("qwen3-cogvlm2-19b", "qwen and glm"), ("qwen3-cogagent-9b", "qwen and glm"), ("nova-whisper-hinglish", "nova and openai"), ("gemma-4-sora", "gemini and openai"), ("gemma-4-sora2-hd", "gemini and openai"),
-                   ("kimi-code/swe-2", "swe and k3"), ("kimi-code/qwen3-72b", "qwen and k3"), ("qwen3/gpt-5", "openai and qwen"), ("somehost/My-Qwen/glm-5:free", "glm and qwen"), ("swe-agent/claude-opus-5", "anthropic and swe"), ("openrouter/x.gemini/llama-4", "meta and gemini")):
+                   ("mistral5/mistral-large", "mistral and nemotron"), ("qwen3-8b-swe-2.1", "qwen and k3, swe"), ("kimi-code/swe-2", "swe and k3"), ("kimi-code/qwen3-72b", "qwen and k3"), ("qwen3/gpt-5", "openai and qwen"), ("somehost/My-Qwen/glm-5:free", "glm and qwen"), ("swe-agent/claude-opus-5", "anthropic and swe"), ("openrouter/x.gemini/llama-4", "meta and gemini")):
         f, why = quorum.classify(m); assert f == UNKNOWN and two in why, (m, f, why)
     for m, fam in (("gpt-6-1m", "openai"), ("glm-4-5v", "glm"), ("gemma-4-26b-a4b-it", "gemini"), ("qwen3-4b", "qwen"), ("swe-2-1-32b", "k3"), ("claude-opus-5-6[1m]", "anthropic"), ("glm-5-k32", "glm"), ("glm-5-k30-max", "glm"),
                    ("kimi-code/k3", "k3"), ("kimi-code/swe-2.1", "k3"), ("swe-host/kimi-code/swe-2.1", "k3"), ("somehost/gpt-5", "openai"), ("deepseek-ai/deepseek-v4", "deepseek"), ("google/diffusiongemma-26b", "gemini"), ("k30-host/gpt-5", "openai"),
@@ -390,7 +465,8 @@ def two_pins_that_only_fold_alike_are_two(root):
         for pins in ((a, b), (b, a)):
             r = resolve(Harness("x", quorum.classify(b)[0], ["x", "-m", pins[0], "-m", pins[1]], True, True, "free")); assert r.family == UNKNOWN and "several models" in r.why, (pins, r)
         r = resolve(Harness("x", quorum.classify(b)[0], ["x", "-m", a, "-m", a], True, True, "free")); assert r.family == UNKNOWN and "outside ASCII" in r.why, (a, r)
-    r = resolve(Harness("x", "qwen", ["x", "-m", "Qwen3_8b", "-m", "qwen3-8b"], True, True, "free")); assert r.family == "qwen", r      # capitals and "_" are no other model
+    r = resolve(Harness("x", "qwen", ["x", "-m", "Qwen3_8b", "-m", "qwen3-8b"], True, True, "free")); assert (r.family, r.model) == ("qwen", "qwen3-8b"), r      # capitals and "_" are no other model, and the last is the one that counts
+    r = resolve(Harness("x", "qwen", ["x", "-vm", "zephyr-7b"], True, True, "free")); assert (r.family, r.model) == (UNKNOWN, "<unparsed '-vm'>") and r.why.startswith("argv pins several models"), r
 
 def swe_2_1_named_elsewhere_names_kimi(root):
     for m in ("swe-2.1/swe-2", "SWE-02_01-max/swe-2:free", "somehost/my-swe-2-1/swe-1.7", "swe-2-from-swe-2.1", "swe-3+swe-2-1-3",
@@ -570,9 +646,12 @@ def dash_m_equals_is_a_pin(root):
 def timed_out_output_is_blocked(root):
     ROSTER["chatty"] = stub("chatty", "stuba", "stuba-1", "yes partial-answer | head -c 5000; sleep 120 #{prompt}")
     MODEL_FAMILIES[:0] = [("stuba-", "stuba")]
-    j = Op("t7", root=root).dispatch("c", "x", "chatty", timeout=2, min_bytes=10)
-    assert j["timed_out"] and j["bytes"] >= 10, j
+    o = Op("t7", root=root); j = o.dispatch("c", "x", "chatty", timeout=2, min_bytes=10)
+    assert j["timed_out"] and j["bytes"] >= 10 and j["exit"] == -9 and 2 <= j["secs"] < 60, j
+    assert re.search(r"BLOCKED \| [0-9a-f]{16} \| 'c' produced 5000 bytes in \d+s \(exit -9\)\.  stderr:  \[quorum\] timeout after 2s; process group killed \|\n$", o.ledger.read_text()), o.ledger.read_text()[-400:]
     assert j["blocked"], "a timed-out partial answer over min_bytes was not blocked"
+    try: o.dispatch("m", "x", "qoder", verifies="c"); raise AssertionError("a timed-out partial answer was verified")
+    except ValueError as e: assert "BLOCKED" in str(e), e
 
 # --- the record is not trusted over the roster -------------------------------------------
 def edited_job_record_refused(root):
@@ -726,21 +805,143 @@ def probe_needs_positive_recognition(root):
     PROBE_RECIPES[str(fake)] = [("model-offered", [str(fake)], "{model}")]
     o = Op("t5", root=root)
     assert o.probe(["f"]) == {"f": False}, "exit 0 + 'Not logged in' passed the probe"
-    assert o.probes["f"][-1]["checks"][0]["class"] == "not-logged-in", o.probes["f"]
+    h = hashlib.sha256; said = lambda ok, why, fam="stuba": f"| quorum | — | PROBE | — | f: {ok} — {why} (family={fam}, cost=free, argv {h(json.dumps([str(fake), '--model', 'stuba-1']).encode()).hexdigest()[:16]}, bin {h(f'{fake}:{(s := fake.stat()).st_size}:{s.st_mtime_ns}'.encode()).hexdigest()[:12]}) |"
+    last = lambda: re.sub(r"^\| \S+ ", "", o.ledger.read_text().splitlines()[-1]); assert last() == said("FAIL", "model-offered: not-logged-in (exit 0)"), last()      # without its time
+    assert o.probes["f"][-1]["checks"] == [{"kind": "model-offered", "exit": 0, "class": "not-logged-in", "out_sha": h("Not logged in · Please run /login\n\n".encode()).hexdigest()[:16]}], o.probes["f"]
     fake.write_text("#!/bin/sh\necho MODEL\necho stuba-1\n")
     assert o.probe(["f"]) == {"f": True}, "a live catalog offering the pin failed"
+    assert last() == said("PASS", "exercised: model-offered"), last()
+    assert o.probe(["f"], need_web=True) == {"f": True} and last() == said("PASS", "exercised: model-offered; web DECLARED (not exercised)"), last()
     fake.write_text("#!/bin/sh\necho MODEL\necho stuba-2\n")
     assert o.probe(["f"]) == {"f": False}, "a stale pin passed"
+    assert last() == said("FAIL", "model-offered: model-not-offered (exit 0) — pin 'stuba-1' not in the live catalog"), last()
     fake.write_text("#!/bin/sh\necho MODEL\necho stuba-1\nexit 3\n")
     assert o.probe(["f"]) == {"f": False}, "recognised text with a failing exit passed"
+    assert last() == said("FAIL", "model-offered: nonzero-exit (exit 3)"), last()
     fake.write_text("#!/bin/sh\necho stuba-1\necho 'not logged in'\nexit 3\n")
     assert o.probe(["f"]) == {"f": False}, "nonzero exit passed because login text was present"
+    assert last() == said("FAIL", "model-offered: not-logged-in (exit 3)"), last()
+    fake.write_text("#!/bin/sh\necho please log in: unauthorized >&2\n"); assert o.probe(["f"]) == {"f": False} and last() == said("FAIL", "model-offered: not-logged-in (exit 0)"), last()      # what it says on its other channel counts
+    fake.write_text("#!/bin/sh\necho; exit 0\n"); assert o.probe(["f"]) == {"f": False} and last() == said("FAIL", "model-offered: unrecognised (exit 0)"), last()
+    fake.write_text("#!/bin/sh\necho stuba-1; sleep 9\n"); assert o.probe(["f"], timeout=.2) == {"f": False} and last() == said("FAIL", "model-offered: timeout (exit -9)"), last()      # the right list, and no end
+    PROBE_RECIPES[str(fake)] = [("auth", [str(fake)], "(?m)^in$")]
+    for text, ok, why in (("in", "PASS", "exercised: auth"), ("out", "FAIL", "auth: unrecognised (exit 0)"), ("Not logged in", "FAIL", "auth: not-logged-in (exit 0)")):
+        fake.write_text(f"#!/bin/sh\necho {text}\n"); assert o.probe(["f"]) == {"f": ok == "PASS"} and last() == said(ok, why), last()
+    ROSTER["f"] = Harness("f", "stuba", [str(fake)], False, True, "free", "No web."); PROBE_RECIPES[str(fake)] = [("model-offered", [str(fake)], "{model}")]      # no pin, no web
+    fake.write_text("#!/bin/sh\necho None\n"); assert o.probe(["f"]) == {"f": False} and "model-offered: model-not-offered (exit 0) — pin None" in last() and "family=unknown" in last(), last()
+    assert o.probe(["f"], need_web=True) == {"f": False} and "f: FAIL — web required, roster records no web access. No web. (family=unknown" in last(), last()
+
+def the_record_reads_word_by_word(root):
+    "the ledger, the jobs and the summary of one operation: T is the clock's time, N a number of seconds"
+    sha = lambda s: hashlib.sha256(s.encode()).hexdigest()[:16]
+    MODEL_FAMILIES[:0] = [("stuba-", "stuba"), ("stubb-", "stubb")]; long = ",".join(map(str, range(1, 201)))
+    ROSTER["a"], ROSTER["b"] = stub("a", "stuba", "stuba-1", "printf answer #{prompt}"), stub("b", "stubb", "stubb-1", "printf checked #{prompt}")
+    ROSTER["loose"] = Harness("loose", "stuba", ["bash", "-c", "printf loose #{prompt}"], False, True, "free")
+    ROSTER["dumb"] = Harness("dumb", "stubb", ["bash", "-c", "printf 'it|broke\nhere' >&2; exit 4 #{prompt}", "--model", "stubb-1"], False, True, "free", "Its own note.")
+    ROSTER["talks"] = stub("talks", "stuba", "stuba-1", f"echo {long} >&2 #{{prompt}}")
+    ROSTER["gone"] = Harness("gone", "stubb", [f"{root}/no-such-cli", "--model", "stubb-1"], False, True, "free")
+    began = time.time(); o = Op("t11", root=root); assert o.overseer == OVERSEER_FAMILY == "anthropic"
+    o.dispatch("w", "x", "a", min_bytes=1); o.dispatch("v", "y", "b", verifies="w", role="checker", min_bytes=1)
+    for _ in "23": o.dispatch("w", "z", "a", min_bytes=1, retry=True)
+    o.dispatch("l", "x", "loose", min_bytes=1); o.dispatch("d", "x", "dumb"); o.dispatch("k", "x", "talks"); o.dispatch("g", "x", "gone")
+    o.dispatch("r", "x", "a", min_bytes=6, retry=True); Op("t11", root=root)      # a retry of nothing is a first try, and an operation opened again begins no second ledger
+    said = lambda label, code, note, err: f"'{label}' produced 0 bytes in Ns (exit {code}). {note} stderr: {err}"
+    loose = "family unknown: no model pinned in argv; bash runs whatever its config defaults to, so the declared family 'stuba' is a claim only; this output cannot be verified by an independence-checked dispatch"
+    rows = [("quorum", "—", "INIT", "—", "Operation opened. Overseer family: anthropic.")]
+    for lane, label, v, prompt, what, answer, blocked in (("a", "w", "", "x", "worker 'w'", "answer", None), ("b", "v", "", "y", "checker 'v' verifying 'w' (cross-family stuba→stubb)", "checked", None),
+            ("a", "w", ".v2", "z", "worker 'w' (retry #1)", "answer", None), ("a", "w", ".v3", "z", "worker 'w' (retry #2)", "answer", None), ("loose", "l", "", "x", f"worker 'l' — {loose}", "loose", None),
+            ("dumb", "d", "", "x", "worker 'd'", "", said("d", 4, "Its own note.", r"it\|broke here")), ("talks", "k", "", "x", "worker 'k'", "", said("k", 0, "", f"{long}\n"[-400:][:150])),
+            ("gone", "g", "", "x", "worker 'g'", "", said("g", -1, "", f"FileNotFoundError: [Errno 2] No such file or directory: '{root}/no-such-cli'"[:150])),
+            ("a", "r", "", "x", "worker 'r'", "answer", None)):
+        rows += [(lane, f"prompt-{label}{v}.md", "DISPATCH", sha(prompt), f"{what}. Output → {label}-output{v}.md."),
+                 (lane, f"{label}-output{v}.md", "BLOCKED" if blocked else "COMPLETE", sha(answer), blocked or f"'{label}' returned {len(answer)} bytes in Ns.")]
+    want = ["# t11 Execution Ledger", "", "Append-only. Timestamps from the system clock, never estimated.", "", "| Timestamp (UTC) | Actor | Artifact | Event | Hash | Detail |", "|---|---|---|---|---|---|"] + [f"| T | {' | '.join(r)} |" for r in rows]
+    clock = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"; text = o.ledger.read_text(); got = re.sub(r"in \d+s", "in Ns", re.sub(clock, "T", text)).splitlines()
+    for g, w in zip(got, want): assert g == w, f"the ledger has {g!r}, not {w!r}"
+    assert len(got) == len(want) and text.endswith("|\n"), got[len(want):]
+    for at in re.findall(clock, text): assert int(began) <= calendar.timegm(time.strptime(at, "%Y-%m-%dT%H:%M:%SZ")) <= time.time(), f"{at} is not this moment in UTC"
+    j = dict(o.jobs["w"]); assert 0 <= j.pop("secs") < 10, o.jobs
+    assert j == {"label": "w", "harness": "a", "family": "stuba", "also": [], "model": "stuba-1", "argv": list(ROSTER["a"].argv), "sha": sha("answer"), "role": "worker", "timed_out": False,
+                 "output": str(o.dir / "w-output.v3.md"), "bytes": 6, "exit": 0, "blocked": False, "verifies": None}, j
+    assert [x["output"] for x in o.attempts["w"]] == [str(o.dir / "w-output.md"), str(o.dir / "w-output.v2.md")] and "r" not in o.attempts, o.attempts
+    line = lambda flag, label, lane, n, v="": f"  {flag:<7} {label:<22} {lane:<15} {n:>7}B Ns{v}"
+    want = ["", "t11 — 7 dispatch(es)", "=" * 62, line("ok", "w", "a", 6), line("ok", "v", "b", 7, "  verifies w"), line("ok", "l", "loose", 5), *(line("BLOCKED", x, y, 0) for x, y in (("d", "dumb"), ("k", "talks"), ("g", "gone"))),
+            line("ok", "r", "a", 6), "=" * 62, "  blocked: 3/7", "  families used: worker=['stuba', 'stubb', 'unknown'], checker=['stubb']", f"  ledger: {o.ledger}"]
+    got = re.sub(r"(?m)B ( +\d+s)(?=$|  verifies)", lambda m: "B Ns" if len(m[1]) == 5 else m[0], o.summary()).split("\n"); assert got == want, [x for x in zip(got, want) if x[0] != x[1]]
+    del o.jobs["r"]; assert "  blocked: 3/6" in o.summary() and ">50%" not in o.summary(), o.summary()               # half is not more than half
+    del o.jobs["w"]; assert o.summary().split("\n")[-4:-2] == ["  blocked: 3/5", "  >50% BLOCKED — protocol requires stopping and reporting to the operator."], o.summary()
+    o.jobs.clear(); assert o.summary().split("\n")[1:4] == ["t11 — 0 dispatch(es)", "=" * 62, "=" * 62] and "  blocked: 0/0" in o.summary(), o.summary()
+    ROSTER["any"] = stub("any", "stuba", "auto", "printf any #{prompt}"); o.dispatch("u", "x", "any", min_bytes=1)                       # a routed lane's work cannot be checked either, and its line says so
+    assert "| worker 'u' — family routed-unknown: pin 'auto' is a routed alias; this output cannot be verified by an independence-checked dispatch. Output → u-output.md. |\n" in o.ledger.read_text(), o.ledger.read_text()[-600:]
+
+def an_answer_of_200_bytes_is_one(root):
+    MODEL_FAMILIES[:0] = [("stuba-", "stuba")]; o = Op("t12", root=root)
+    for n in (199, 200): ROSTER["n"] = stub("n", "stuba", "stuba-1", f"printf %0{n}d 0 #{{prompt}}"); j = o.dispatch(f"n{n}", "x", "n"); assert (j["bytes"], j["blocked"]) == (n, n < 200), j
+
+def a_run_that_does_not_end_as_it_should(root):
+    "no such program; and a descendant that left the group and still holds the pipe, where what was said so far comes as bytes, or not at all"
+    code, out, err, late = quorum.run_isolated([f"{root}/no-such-cli"], 5); assert (code, out, late) == (-1, "", False) and err.startswith("FileNotFoundError: "), (code, out, err, late)
+    assert quorum.run_isolated(["sh", "-c", "echo out; echo err >&2; exit 7"], 5) == (7, "out\n", "err\n", False)
+    real, asked = quorum.subprocess.Popen, []
+    for said, meant in (((b"part\xff", b"why\xff"), ("part\ufffd", "why\ufffd")), ((None, None), ("", "")), (("part", "why"), ("part", "why"))):
+        class Holds:
+            pid = 2 ** 30                                          # no such group
+            def __init__(self, *a, **k): pass
+            def communicate(self, timeout): asked.append(timeout); raise subprocess.TimeoutExpired("x", timeout, output=said[0], stderr=said[1])
+        quorum.subprocess.Popen = Holds
+        try: got = quorum.run_isolated(["x"], 3)
+        finally: quorum.subprocess.Popen = real
+        assert got == (-9, meant[0], meant[1] + "\n[quorum] pipe still held after group kill\n[quorum] timeout after 3s; process group killed", True), got
+    assert asked == [3, 10] * 3, asked
+
+def the_command_line_reads_word_by_word(root):
+    for k in set(ROSTER) - {"qoder"}: del ROSTER[k]
+    MODEL_FAMILIES[:0] = [("stuba-", "stuba")]; ROSTER["a"] = stub("a", "stuba", "stuba-1"); ROSTER["loose"] = Harness("loose", "stuba", ["bash"], True, False, "cheap", "n" * 61)
+    ROSTER["qoder"] = Harness("qoder", "qwen", ["qodercli", "--model", "Qwen3.8-Max"], True, True, "free", "Short.")
+    table = [f"quorum {quorum.__version__} — harness roster (empirical; probe-derived)", "",
+             "name   declared  resolved  pin          web  shell  cost   notes", "-" * 99,
+             "qoder  qwen      qwen      Qwen3.8-Max  yes  yes    free   Short.",
+             "a      stuba     stuba     stuba-1      NO   yes    free   ",
+             "loose  stuba     unknown   —            yes  no     cheap  " + "n" * 60, "",
+             "overseer family: anthropic (default) — excluded from verifying this operation's work", "resolved routed-unknown / unknown: refused on either side of a verification"]
+    why = "independence cannot be established — no model pinned in argv; bash runs whatever its config defaults to, so the declared family 'stuba' is a claim only. Pin a model the family table recognises."
+    kin = "a (family=stuba) may not verify family=stuba. A family cannot check its own output — same training, same blind spots. Choose from: "
+    argv = sys.argv
+    for asked, code, want in (([], 0, table), (["--roster"], 0, table), (["--check", "a", "qoder"], 0, ["a (family=stuba) verifying qwen: ALLOWED"]), (["--check", "a", " Qwen"], 0, ["a (family=stuba) verifying qwen: ALLOWED"]),
+                              (["--check", "a", "a"], 1, ["a (family=stuba) verifying stuba: REFUSED [SameFamilyError]", f"  {kin}['qoder']"]), (["--check", "a", "a", "--overseer", "QWEN "], 1, ["a (family=stuba) verifying stuba: REFUSED [SameFamilyError]", f"  {kin}[]"]),
+                              (["--check", "qoder", "a", "--overseer", "QWEN "], 1, ["qoder (family=qwen) verifying stuba: REFUSED [OverseerFamilyError]", "  qoder shares the Overseer's family (qwen); it cannot provide independent verification of this operation's work."]),
+                              (["--check", "loose", "qwen"], 1, ["loose (family=unknown) verifying qwen: REFUSED [UnknownFamilyError]", f"  loose (family=unknown) verifying family=qwen: {why}"]),
+                              (["--check", "qoder", "loose"], 1, ["qoder (family=qwen) verifying unknown: REFUSED [UnknownFamilyError]", f"  qoder (family=qwen) verifying family=unknown: {why}"]), (["--check", "x", "a"], 2, ["unknown harness 'x'"])):
+        out = io.StringIO(); sys.argv = ["quorum", *asked]
+        try:
+            with contextlib.redirect_stdout(out): r = quorum.main()
+        finally: sys.argv = argv
+        assert (r, out.getvalue()) == (code, "\n".join(want) + "\n"), f"{asked}: {r}, {out.getvalue()!r}, not {want!r}"
+
+def the_shipped_recipes_ask_what_they_say(root):
+    "devin by its login and its list, qodercli and agy by their lists: each asked of a program of that name that answers as the real one does"
+    bins, path = pathlib.Path(root) / "bin", os.environ["PATH"]; bins.mkdir(); o = Op("t10", root=root)
+    def asked(name, model, fam, answers, by):
+        cases = "".join(f"  '{k}') cat <<'EOT'\n{v}\nEOT\n;;\n" for k, v in answers.items())
+        (bins / name).write_text(f'#!/bin/sh\ncase "$*" in\n{cases}  *) exit 3 ;;\nesac\n'); (bins / name).chmod(0o755)
+        ROSTER["p"] = Harness("p", fam, [by, "--model", model], True, True, "free"); return o.probe(["p"])["p"]
+    os.environ["PATH"] = f"{bins}{os.pathsep}{path}"
+    try:
+        for name, model, fam, answers in (("devin", "swe-2", "swe", {"auth status": "Status\nLogged in as somebody", "models list": "MODEL\nswe-2  Cognition"}),
+                                          ("qodercli", "Qwen3.8-Max", "qwen", {"--list-models": "MODEL\nQwen3.8-Max  1M"}), ("agy", "gemini-4-neon", "gemini", {"models": "gemini-4-neon"})):
+            for by in (name, str(bins / name)): assert asked(name, model, fam, answers, by) is True, (name, by, o.probes["p"][-1])
+            for k in answers:
+                for wrong in ("Not logged in", "", "Not Logged in as somebody", f"my-{model}", f"no {model}"): assert asked(name, model, fam, answers | {k: wrong}, name) is False, (name, k, wrong)
+                for said in ("Not logged in", "Please run /login", "please login first", "Unauthorized", "a request unauthorised", "Sign in first"):
+                    asked(name, model, fam, answers | {k: said}, name); assert o.probes["p"][-1]["checks"][-1]["class"] == "not-logged-in", (name, k, said, o.probes["p"][-1])
+    finally: os.environ["PATH"] = path
 
 def probe_without_recipe_is_declared_only(root):
     ROSTER["s"] = stub("s", "stuba", "stuba-1")
     o = Op("t6", root=root)
-    assert o.probe(["s"]) == {"s": False}, "no-recipe lane passed as if exercised"
-    assert o.probe(["s"], allow_declared=True) == {"s": True}, "allow_declared ignored"
+    last = lambda: o.ledger.read_text().splitlines()[-1]
+    assert o.probe(["s"]) == {"s": False} and "s: FAIL — no exercise recipe for this binary — DECLARED-ONLY; refused (allow_declared=False) (family=" in last(), "no-recipe lane passed as if exercised: " + last()
+    assert o.probe(["s"], allow_declared=True) == {"s": True} and "s: PASS — no exercise recipe for this binary — DECLARED-ONLY (family=" in last(), "allow_declared ignored: " + last()
 
 def probe_web_required_needs_declared_web(root):
     # the failure the probe exists for: an operation planned around web access the lane does not have
@@ -760,6 +961,7 @@ def probe_missing_binary_fails_not_crashes(root):
     MODEL_FAMILIES[:0] = [("stuba-", "stuba")]
     o = Op("t9", root=root)
     assert o.probe(["gone"], allow_declared=True) == {"gone": False}, "a missing binary passed"
+    assert re.search(r"gone: FAIL — binary not found \(family=stuba, cost=free, argv [0-9a-f]{16}, bin —\) \|\n$", o.ledger.read_text()), o.ledger.read_text()[-300:]
 
 
 print("quorum guard tests (v3)")
@@ -782,6 +984,7 @@ TESTS = [
     ("label contradicting pin refused [Unknown]",   label_contradicting_pin_refused),
     ("unrecognised model id refused [Unknown]",     unrecognised_model_refused),
     ("engine fleet pins all resolve as ruled",      fleet_coverage),
+    ("what a caller gets",                          what_a_caller_gets),
     ("unresolvable ids say why",                    unresolvable_ids_say_why),
     ("one lab is one family",                       lab_rule_merges),
     ("joint and derived ids are unknown",           derived_and_joint_ids_are_unknown),
@@ -793,6 +996,9 @@ TESTS = [
     ("SWE-2.1 counts with two labs",                swe_2_1_counts_with_two_labs),
     ("a lab named anywhere is seen",               a_lab_named_anywhere_is_seen),
     ("every line of the table is a name too",       every_line_of_the_table_is_a_name_too),
+    ("every entry of the tables has a row",         every_entry_of_the_tables_has_a_row),
+    ("what only an odd spelling shows",             what_only_an_odd_spelling_shows),
+    ("a name begins and ends where its line says",  a_name_begins_and_ends_where_its_line_says),
     ("a firm's name counts in the path alone",      a_firms_name_counts_as_a_part_of_the_path_alone),
     ("two pins that only fold alike are two",       two_pins_that_only_fold_alike_are_two),
     ("SWE-2.1 named elsewhere names Kimi",          swe_2_1_named_elsewhere_names_kimi),
@@ -831,6 +1037,11 @@ TESTS = [
     ("timeout kills the process group",             timeout_kills_process_group),
     ("stdin closed: no dispatch hangs on input",    stdin_is_closed),
     ("probe: exit 0 is not a pass",                 probe_needs_positive_recognition),
+    ("the record reads word by word",               the_record_reads_word_by_word),
+    ("an answer of 200 bytes is one",               an_answer_of_200_bytes_is_one),
+    ("a run that does not end as it should",        a_run_that_does_not_end_as_it_should),
+    ("the command line reads word by word",         the_command_line_reads_word_by_word),
+    ("the shipped recipes ask what they say",       the_shipped_recipes_ask_what_they_say),
     ("probe: no recipe = declared only",            probe_without_recipe_is_declared_only),
     ("probe: web required needs declared web",      probe_web_required_needs_declared_web),
     ("probe: a missing binary fails, not crashes",  probe_missing_binary_fails_not_crashes),

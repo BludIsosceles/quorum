@@ -86,8 +86,8 @@ option is called: `--advisor kimi-k3`, `--engine=kimi-k3`, `-akimi-k3`, `--route
 commands on record on our box, whose pins quorum could place, the rule costs none. It passes over what is no value: an
 argument with a space in it, which is taken for a text and may speak of any model; a file or a folder (`kimi-k3.md`,
 `./kimi-k3`); a variable (`KIMI_API_KEY`); and a model of the pin's own lab. **Not seen:** a router or a model that the table does
-not know, under a word other than "model" (`--engine ID`); a model's name spelled in a parser's own way (`\u006bimi-k3`); and
-what a CLI reads from its own files or environment.
+not know, under a word other than "model" (`--engine ID`); a model run onto five letters of options or more (`-vvvvmkimi-k3`);
+a model's name spelled in a parser's own way (`\u006bimi-k3`); and what a CLI reads from its own files or environment.
 
 **The overseer's family must be one the table can produce as well (v0.4).** Up to v0.3 any other word
 switched that gate off, and nothing said so: with a typo, `claude` for `anthropic`, or `kimi` for `k3`, a lane
@@ -112,9 +112,10 @@ that show one lab alone there is a list, `ON_ANOTHERS_BASE`, and the refusal say
   Cascades), on Mistral (Embed, Rerank) and on Google's Gemma (Content Safety, the two small Bolts).
 - **Moonshot's** Kimi-Dev and Kimi-Audio, **MiniMax's** H3 and Music 3, **Xiaomi's** only 9B and the encoder of
   **DeepSeek's** OCR 2 are built on Qwen.
-- **Short names leave the base out.** On Ollama a plain `deepseek-r1` is an 8B on Qwen 3, every other size but 671B is on
-  Qwen or Llama, and `mimo-v2.6` is that 9B. Uploads do the same: `MiMo-V2.6-9B`, `deepseek-r1-distill`. For DeepSeek's own
-  write `deepseek/deepseek-r1`; Xiaomi's own have another word after the number (`mimo-v2.6-pro`).
+- **Short names leave the base out.** On Ollama a plain `deepseek-r1` is an 8B on Qwen 3. DeepSeek's own R1 has 671B, or
+  685B by what its files hold, and every other size is on Qwen or Llama. `mimo-v2.6` is that 9B. Uploads do the same:
+  `MiMo-V2.6-9B`, `deepseek-r1-distill`. For DeepSeek's own write `deepseek/deepseek-r1`; Xiaomi's own have another word
+  after the number (`mimo-v2.6-pro`).
 
 **v0.3 took every one of these for its publisher's own, and let it check the work of its own base.** So did v0.2 with
 those of Moonshot, MiniMax and DeepSeek; it knew no Nemotron and no MiMo. If you leaned on such a check, it was not
@@ -123,8 +124,9 @@ read, what each release made of it, and how they were found.
 
 **What is not known stays refused.** NVIDIA's entry is no longer "whatever begins with `nemotron-`" but the lines that its
 own cards say it trained; any other Nemotron is unknown until somebody vouches for it. The other labs' lines are still
-known by how a name begins (`kimi-`, `deepseek-`), so a new model of theirs on another lab's base passes as their own
-until it is on the list.
+known by how a name begins (`kimi-`, `deepseek-`), so **a new model of theirs on another lab's base passes as their own
+until a sweep of the public models finds it.** The sweep is run at each release and on the 1st of each month. A list for
+every lab is planned for the next version.
 
 **SWE-2.1 is counted with both its labs instead (v0.4), by a ruling of 23 December 2026.** Cognition trained it from Kimi
 K3, by its own account. So its family is Kimi's, `k3`, and `vet()` still counts it with Cognition's other SWE models: it
@@ -225,7 +227,9 @@ how you get confident nonsense at scale.
 
 ## Honest limitations
 
-- **Sequential.** No parallel dispatch yet. Wall-clock is the sum, not the max.
+- **Sequential.** No parallel dispatch yet. Wall-clock is the sum, not the max. If you run two at once under one label,
+  from two threads or from two `Op`s on one folder, both are given one file name and the later answer overwrites the
+  earlier. A check of the overwritten work is then refused, since its hash no longer fits.
 - **Family is resolved from the pin, not detected from the weights.** quorum trusts that the
   CLI serves the model it was asked for. A vendor that quietly routes a pinned id elsewhere
   defeats it, and no probe here can see through a router that does not report what it served.

@@ -61,7 +61,7 @@ verification when it is:
 | Resolves to | When | Refusal |
 |---|---|---|
 | `routed-unknown` | pinned to a router (`Auto`, `Ultimate`, `Adaptive`, …), or declared routed | `RoutedFamilyError` |
-| `unknown` | no pin; a pin the table does not know; a label contradicting its pin; an overseer's family the table does not have | `UnknownFamilyError` |
+| `unknown` | no pin; a pin the table does not know; a model built on another lab's; a label contradicting its pin; an overseer's family the table does not have | `UnknownFamilyError` |
 | same family | both sides share a family (case and whitespace ignored) | `SameFamilyError` |
 | orchestrator's | verifier shares the overseer family | `OverseerFamilyError` |
 
@@ -78,9 +78,16 @@ sets the orchestrator family.
 **A lane has one model, named in one of those four ways.** Two different pins make it `unknown`, and so does an
 argument that a CLI may read as a model and quorum does not take apart: `-mID`, `-M ID`, `--mod ID`, a flag among up to
 three others (`-vm ID`; `-vmID` only where the ID names a model line), another flag for a model (`--fallback-model ID`,
-`--weak_model ID`), or a setting (`model=ID`, `OPENAI_MODEL=ID`, `model_id: ID`, `{"model": "ID"}`). All but the first
-passed up to v0.3, on the pin beside them. **A flag that calls its model by another word is not seen** (`--engine ID`,
-`--deployment-name ID`), nor is what a CLI reads from its own files or environment.
+`--weak_model_id ID`, `--backup-models ID,ID`), or a setting (`model=ID`, `OPENAI_MODEL=ID`, `"model_id": "ID"`,
+`{"model": "ID"}`, `a={ model = "ID" }`). All but the first passed up to v0.3, on the pin beside them.
+
+**Beside a pin, another lab's model as the value of any other argument makes the lane `unknown` too (v0.4),** whatever its
+option is called: `--advisor kimi-k3`, `--engine=kimi-k3`, `-akimi-k3`, `--route gpt-5,kimi-k3`, `-d temp=0&model=kimi-k3`. Of 2,294
+commands on record on our box, whose pins quorum could place, the rule costs none. It passes over what is no value: an
+argument with a space in it, which is taken for a text and may speak of any model; a file or a folder (`kimi-k3.md`,
+`./kimi-k3`); a variable (`KIMI_API_KEY`); and a model of the pin's own lab. **Not seen:** a router or a model that the table does
+not know, under a word other than "model" (`--engine ID`); a model's name spelled in a parser's own way (`\u006bimi-k3`); and
+what a CLI reads from its own files or environment.
 
 **The overseer's family must be one the table can produce as well (v0.4).** Up to v0.3 any other word
 switched that gate off, and nothing said so: with a typo, `claude` for `anthropic`, or `kimi` for `k3`, a lane
@@ -98,41 +105,64 @@ and so shared blind spots. Under that rule Gemma resolves `gemini`, Llama and Mu
 more pairs; splitting one lab in two would let it check itself. So when in doubt, the table
 merges or refuses, never splits.
 
-**SWE-2.1 counts with two labs (v0.4).** Cognition trained it from Kimi K3, by its own account. So its
-family is Kimi's, `k3`, and `vet()` still counts it with Cognition's other SWE models: it may check GPT,
-Gemini, Qwen or GLM, and never Kimi or another SWE, nor they it. **Up to v0.3 quorum passed it as an
+**A model built on another lab's model belongs to both, whatever its name shows (v0.4).** quorum refuses it on either side
+of a check. A name that shows both labs is enough for that: `llama-3.1-nemotron-…`, `deepseek-r1-distill-qwen-…`. For names
+that show one lab alone there is a list, `ON_ANOTHERS_BASE`, and the refusal says which base it is:
+- **NVIDIA** gives one name, Nemotron, to its own models and to others built on Qwen (Orchestrator, Terminal, two of the
+  Cascades), on Mistral (Embed, Rerank) and on Google's Gemma (Content Safety, the two small Bolts).
+- **Moonshot's** Kimi-Dev and Kimi-Audio, **MiniMax's** H3 and Music 3, **Xiaomi's** only 9B and the encoder of
+  **DeepSeek's** OCR 2 are built on Qwen.
+- **Short names leave the base out.** On Ollama a plain `deepseek-r1` is an 8B on Qwen 3, every other size but 671B is on
+  Qwen or Llama, and `mimo-v2.6` is that 9B. Uploads do the same: `MiMo-V2.6-9B`, `deepseek-r1-distill`. For DeepSeek's own
+  write `deepseek/deepseek-r1`; Xiaomi's own have another word after the number (`mimo-v2.6-pro`).
+
+**v0.3 took every one of these for its publisher's own, and let it check the work of its own base.** So did v0.2 with
+those of Moonshot, MiniMax and DeepSeek; it knew no Nemotron and no MiMo. If you leaned on such a check, it was not
+independent. **[BASES.md](BASES.md) is the evidence:** each name, the line of its card that says so, where and when it was
+read, what each release made of it, and how they were found.
+
+**What is not known stays refused.** NVIDIA's entry is no longer "whatever begins with `nemotron-`" but the lines that its
+own cards say it trained; any other Nemotron is unknown until somebody vouches for it. The other labs' lines are still
+known by how a name begins (`kimi-`, `deepseek-`), so a new model of theirs on another lab's base passes as their own
+until it is on the list.
+
+**SWE-2.1 is counted with both its labs instead (v0.4), by a ruling of 23 December 2026.** Cognition trained it from Kimi
+K3, by its own account. So its family is Kimi's, `k3`, and `vet()` still counts it with Cognition's other SWE models: it
+may check GPT, Gemini, Qwen or GLM, and never Kimi or another SWE, nor they it. **Up to v0.3 quorum passed it as an
 independent check on its own base.** The rule is for 2.1 alone, since the next SWE may have another base; a patch
 of it, 2.1.3 say, would count with it, and a longer number, 2.12, is another version. An id that runs a
 letter or a sign that is no separator onto the 2.1 (`swe-2.1x`, `swe-2.1@y`) is unknown, and so is another
 SWE whose id names 2.1 as well: `swe` and, anywhere after it, 2.1 (`swe2.1/swe-2`, `swe-v2.1/swe-2`, `swe-2-2.1`).
-- **What that leaves open,** as an exception to "never splits": every other SWE version is `swe` alone,
-  SWE-1.7 and SWE-2 among them, though Cognition names Kimi as their base too. quorum allows a pairing of
-  either with Kimi; do not lean on one.
+- **Not settled: SWE-1.7 and SWE-2.** Cognition names Kimi as their base too, and whether they count with it has not been
+  ruled. Until it is, every SWE version but 2.1 is `swe` alone, against the rule above, and quorum allows a check between
+  either of them and Kimi. Do not lean on one.
 - **`classify()` gives one family,** so ask `vet()`, not whether two families differ. And give it the lane, where
   the work is SWE-2.1's. **A bare word stands for one lab:** `k3` lets SWE-2 check that work, and `swe` lets
-  Kimi. The same holds of `overseer`. With only the words to give, ask twice, once with each.
+  Kimi. The same holds of `overseer`. With only the words to give, ask twice, once with each. `Op` asks once: for an
+  operation that SWE-2.1 itself leads, give `k3` and leave the SWE lanes out.
 - A lane that pins SWE-2.1 may be labelled `k3` or `swe`. It resolves `k3` either way.
 
 New in the table with it: Gemini Helium, whose id has no version (`gemini`), and Amazon's Ergo with a version
 after its name (`ergo-1.0`), which is one family with Nova (`nova`).
 
 **A name prefix cannot establish lineage**, so the leading name is necessary but not sufficient:
-- **Joint or derived models are refused.** If any other part of the id names a different
-  lab, the id is unknown: `mistral-nemotron`, `llama-3.1-nemotron-…`,
-  `deepseek-r1-distill-qwen-…`. Since v0.4 so are the models that Mistral trained together with NVIDIA, which
-  could check NVIDIA's own in v0.3: `mistral-nemo`, and Mistral 5 (`mistral-5-flash`, `mistral-5-nano`), "jointly
-  pretrained with NVIDIA" by [Mistral's own page](https://docs.mistral.ai/models/mistral-5-flash). So is Nemotron 4,
-  which NVIDIA [announced](https://nvidianews.nvidia.com/news/nvidia-launches-nemotron-coalition-of-leading-global-ai-labs-to-advance-open-frontier-models)
-  on a base model of the two. **Nothing in such an id says so:** a model of two labs that nobody has told
-  this table of passes as one lab's. On 24 December 2026 the public cards of the listed models with open weights were
-  asked for a second lab, and on the 25th the pages of ten labs with closed ones. Only xAI's name a partner: Grok 4.5
-  to 4.7 were [made with Cursor](https://cursor.com/grok). Cursor's own models are not in this table, so they are
-  refused with everything; if you add them, Composer 2 and 2.5 are
-  [built on Kimi K2.5](https://cursor.com/blog/composer-2-5). The other labs say nothing of it, which proves nothing.
-  Since v0.4 the name of a model line counts anywhere in the id: in
-  its path (`kimi-code/swe-2`), beside a digit or a sign (`gpt-5-1qwen`), and inside a longer word
-  (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual` has `ling` in it, `answer` has
-  `swe`, and the host SambaNova has `nova`. Give the id without its host there.
+- **An id that names two labs is unknown.** Any part of it may name the second: `mistral-nemotron`,
+  `llama-3.1-nemotron-…`, `deepseek-r1-distill-qwen-…`. Since v0.4 so are the models that Mistral trained together with
+  NVIDIA, which could check NVIDIA's own in v0.3: `mistral-nemo`, and Mistral 5 (`mistral-5-flash`, `mistral-5-nano`),
+  "jointly pretrained with NVIDIA" by [Mistral's own page](https://docs.mistral.ai/models/mistral-5-flash). Nemotron 4 is
+  on no list here, since NVIDIA
+  [announced](https://nvidianews.nvidia.com/news/nvidia-launches-nemotron-coalition-of-leading-global-ai-labs-to-advance-open-frontier-models)
+  it on a base model of the two.
+- **Where neither the name nor a card tells, quorum cannot know.** On 26 December 2026 the cards of the listed labs' open
+  models were asked for another lab's base (see BASES.md), and on the 25th the pages of ten labs with closed models. Of
+  the closed, only xAI's name a partner: Grok 4.5 to 4.7 were [made with Cursor](https://cursor.com/grok). Cursor's own
+  models are not in this table, so they are refused with everything; if you add them, Composer 2 and 2.5 are
+  [built on Kimi K2.5](https://cursor.com/blog/composer-2-5). The other labs say nothing of it, which proves nothing. And a
+  stranger's upload is taken at its word: `somebody/claude-opus-…` counts as Anthropic's, whatever is in the file.
+- **The name of a model line counts anywhere in an id (v0.4):** in its path (`kimi-code/swe-2`), beside a digit or a sign
+  (`gpt-5-1qwen`), and inside a longer word (`gpt-5-maxqwen`). So an innocent word can cost a refusal: `multilingual`
+  has `ling` in it, `answer` has `swe`, and the host SambaNova has `nova`. Give the id without its host there. (Ollama
+  is known for a host.)
 - **The names are those in `LINEAGE_TOKENS`,** lines among them that no lane may run: a Qwen distilled from
   `o3` might check GPT up to v0.3. `o1`, `o3` and `o4` count where no letter stands before them, `ring` and `ming` where none stands beside them. A name
   spelled otherwise than its lab spells it (`hy-3` for `hy3`), or a line that is not there (an `r1` with no
@@ -203,6 +233,8 @@ how you get confident nonsense at scale.
   control; until then it is a recorded declaration.
 - **The blocked threshold is a heuristic.** Its own smoke test flagged a correct 14-byte answer
   as blocked; `min_bytes` is now per-dispatch, but you have to set it sensibly.
+- **A check is bound to the output it is of, not to what it asks.** `verifies=` ties the job to the producer's file by its
+  hash. Whether the prompt has the verifier look at that file is yours to see to.
 - **Independence is structural, not semantic.** Different families can still be wrong the same
   way — for example when a source is genuinely ambiguous, both may misread it identically.
 - **A second lab is not enough by itself.** Delta counted this on its own reads in December 2026: 65 faults

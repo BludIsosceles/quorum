@@ -133,7 +133,7 @@ def every_line_of_the_table_is_a_name_too(root):
     """A line that the table resolves and that nothing would see in another lab's id lets that id check its own kin."""
     left = [p for p, _ in MODEL_FAMILIES]
     for m in ("qwen3-8b", "kimi-k2.6", "k3", "glm-5.3", "deepseek-v4", "minimax-m2", "gemini-4-neon", "gemini-helium", "gemma-4", "diffusiongemma-1", "swe-2.1", "swe-2", "claude-opus-5-6", "opus",
-              "sonnet", "haiku", "fable", "gpt-oss-120b", "gpt-6-astra", "codex", "grok-4.7", "llama-4", "muse-1", "nemotron-3", "mistral-3", "mercury-2", "seed-2", "doubao-2", "nova-pro", "ergo-1.0", *(f"hy{n}" for n in range(10)),
+              "sonnet", "haiku", "fable", "gpt-oss-120b", "gpt-6-astra", "codex", "grok-4.7", "llama-4", "muse-1", "nemotron-3-super", "mistral-3", "mercury-2", "seed-2", "doubao-2", "nova-pro", "ergo-1.0", *(f"hy{n}" for n in range(10)),
               "hy3-pro", "hunyuan-t1", "laguna-1", "ling-3", "mimo-2"):
         pat, fam = next((p, f) for p, f in MODEL_FAMILIES if re.match(p, m)); left = [p for p in left if p != pat]
         labs = {fam, *quorum.also(m)}; other = "gpt-5" if fam != "openai" else "qwen3"
@@ -196,14 +196,17 @@ def odd_pin_spellings_refused(root):
                    ["--fallback-model", "Kimi-K3"], ["--fallback-model=Kimi-K3"], ["--small-fast-model", "Kimi-K3"], ["-fallback-model", "Kimi-K3"], ["-c", "model=Kimi-K3"], ["-c", 'model = "Kimi-K3"'], ["-c", "profiles.a.model=x"], ["-c", "review_model=x"], ["--config=model=Kimi-K3"], ["-cmodel=Kimi-K3"], ["-c", "x={model=Kimi-K3}"],
                    ["--extra-body-json", '{"model": "kimi-k3"}'], ["--extra-body-json", ' {"models": ["kimi-k3"]}'], ["--extra-body-json", '{\n "reasoning": {},\n "model" : "kimi-k3"}'], ['--extra-body-json={"model":"kimi-k3"}'], ["--settings", '{"env": {"ANTHROPIC_MODEL": "kimi-k3"}}'],
                    ["--weak_model", "Kimi-K3"], ["--weak_model=Kimi-K3"], ["-weak_model", "x"], ["-c", "model_name=x"], ["-c", "model-id = x"], ["-c", "model.name=x"], ["--config", "model:Kimi-K3"], ["--config", "model: x"], ["--config", "a.modelId: x"],
-                   ["--data", "{'model': 'kimi-k3'}"], ["--data", '{"modelId":"kimi-k3"}'], ["--data", '{"model_id": "x"}'], ["--data", '{"model-name": "x"}'], ["--model_name", "x"], ["-pmo4"], ["-vpmo3-mini"], ["-abcmo1"], ["-PMO4"], ["-gemini-3-pro"], ["-gemma4"])),
+                   ["--data", "{'model': 'kimi-k3'}"], ["--data", '{"modelId":"kimi-k3"}'], ["--data", '{"model_id": "x"}'], ["--data", '{"model-name": "x"}'], ["--model_name", "x"], ["-pmo4"], ["-vpmo3-mini"], ["-abcmo1"], ["-PMO4"], ["-gemini-3-pro"], ["-gemma4"],
+                   ["--fallback-models", "x"], ["--fallback-models=x"], ["--backup_models", "x"], ["--weak_model_id", "x"], ["--weak-model-id=x"], ["-c", '"model"="x"'], ["-c", " model=x"], ["-c", "\tmodel: x"], ["-c", 'a={ model = "x" }'], ["-c", "a={b=1, model = x}"], ["-c", 'a={"b"={model="x"}}'], ["-c", '"a.model" : x'],
+                   ["-1mKimi-K3"], ["-2mo3"], ["-abmo4"], ["-xMo4"], ["{\n \"model\": \"x\"}"],
+                   ["-Qxvm", "x"], ["-1m", "x"], ["--mo", "x"], ["--m", "x"], ["--mod=x"], ["--fallback-models x"], ["--config=model=x"], ["-cmodel=x"], ["-c", "'model'='x'"], ["--data", '{"modelId":"x"}'], ["--data", '{"model.id": "x"}'], ["--data", '{"a.model": "x"}'], ["--data", '{"a-model": "x"}'])),
                  ["env", "MODEL_ID=Kimi-K3", "x", "-m", "Qwen3.8-Max"], ["env", "MODELNAME=Kimi-K3", "x", "-m", "Qwen3.8-Max"],
                  ["env", "OPENAI_MODEL=Kimi-K3", "x", "-m", "Qwen3.8-Max"], ["env", "MODEL=Kimi-K3", "x", "-m", "Qwen3.8-Max"]):
         r = resolve(Harness("o", "qwen", argv, True, True, "free"))
         assert r.family == UNKNOWN, f"{argv} resolved {r.family!r}"
     for argv in (["x", "--max-output-tokens", "8", "-m", "Qwen3.8-Max"], ["x", "-prism", "-m", "Qwen3.8-Max"], ["x", "-p", "a poem", "-m", "Qwen3.8-Max", "--rm", "a-vm", "-vmx"],
                  *(["x", "-m", "Qwen3.8-Max", *more] for more in (["--mode", "plan"], ["--mode=plan"], ["-stream"], ["-system", "you"], ["--max-turns", "3"], ["-c", "model_reasoning_effort=high"], ["-c", "model_provider=x"], ["--no-models-cache"], ["--remodel"], ["--md"], ["--md", "x"], ["--extra-body-json", '{"reasoning": {"effort": "high"}}'], ["-p", 'a case {"model": "x"}'], ["-p", "models = 3"],
-                   ["-p", "what model = that is"], ["-p", "a -vm and --model"], ["-p", "Kimi-K3 wrote this"], ["--api-key-env", "KIMI_API_KEY"], ["-prompt", "x"], ["-prompt=x"], ["-cmo2"], ["-xo4"], ["-abcdmo4"], ["--data", '{"model_family": "x"}'], ["--data", '{"modelled": 1}'], ["--data", '{"model_names": []}'], ["-c", "model_ids=3"], ["-c", "model.names=3"], ["-c", "model id=3"], ["--remodel", "x"], ["--re_modelled", "x"], ["http://host/model:8000"], ["--", "-"], ["-"], ["--"], [""]))):
+                   ["-p", "what model = that is"], ["-p", "a -vm and --model"], ["-p", "Kimi-K3 wrote this"], ["--api-key-env", "KIMI_API_KEY"], ["-prompt", "x"], ["-prompt=x"], ["-cmo2"], ["-xo4"], ["-abcdmo4"], ["--data", '{"model_family": "x"}'], ["--data", '{"modelled": 1}'], ["--data", '{"model_names": []}'], ["-c", "model_ids=3"], ["-c", "model.names=3"], ["-c", "model id=3"], ["--remodel", "x"], ["--re_modelled", "x"], ["--backup-models-cache"], ["--backup_modelx", "x"], ["-c", "a={ mode = 1 }"], ["-c", "a={b=1, modelled=2}"], ["-timing"], ["-warming"], ["-naming"], ["-forming"], ["-xmK"], ["-xmi"], ["-1m2"], ["http://host/model:8000"], ["--", "-"], ["-"], ["--"], [""]))):
         assert resolve(Harness("o", "qwen", argv, True, True, "free")).family == "qwen", f"a flag that names no model broke the pin: {argv}"
 
 def label_contradicting_pin_refused(root):
@@ -261,15 +264,94 @@ def derived_and_joint_ids_are_unknown(root):
         f, why = quorum.classify(m); assert f == UNKNOWN and "two lineages (mistral and nemotron)" in why, (m, f, why)
     ROSTER["nemo"], ROSTER["super"] = stub("nemo", "mistral", "mistralai/mistral-nemo"), stub("super", "nemotron", "nvidia/nemotron-3-super-120b-a12b")
     for a, b in (("nemo", "super"), ("super", "nemo"), ("nemo", "qoder")): refuses(UnknownFamilyError, lambda: vet(ROSTER[a], ROSTER[b]), f"{a} verifying {b}")
-    for m in ("mistralai/mistral-5-flash", "mistralai/mistral-5-nano:free", "Mistral-5-Flash", "mistral-5-0-flash", "mistral-5.1-nano", "mistral-05", "mistral-5", "mistral-medium-5", "mistral-v5-large", "somehost/mistral-5-flash-ft", "mistral-large-4-from-mistral-5", "mistral-5-flash/mistral-large-4"):
+    for m in ("mistralai/mistral-5-flash", "mistralai/mistral-5-nano:free", "Mistral-5-Flash", "mistral-5-0-flash", "mistral-5.1-nano", "mistral-05", "mistral-5", "mistral-medium-5", "mistral-v5-large", "somehost/mistral-5-flash-ft", "mistral-large-4-from-mistral-5", "mistral-5-flash/mistral-large-4", "mistral-5beta", "mistral-small-5bis"):
         f, why = quorum.classify(m); assert f == UNKNOWN and "two lineages (mistral and nemotron)" in why, (m, f, why)      # Mistral 5: pretrained by the two together
     for m in ("nvidia/nemotron-4-super", "nemotron-4", "nemotron-4.5-nano", "nvidia/nemotron-nano-4-12b", "nemotron-4-340b-instruct", "nemotron-04-super"):
-        f, why = quorum.classify(m); assert f == UNKNOWN and "two lineages (nemotron and mistral)" in why, (m, f, why)
+        assert quorum.classify(m) == (UNKNOWN, "not in MODEL_FAMILIES"), (m, quorum.classify(m))                                # on a base of NVIDIA's and Mistral's
     for m, fam in (("mistralai/mistral-large-4-0", "mistral"), ("mistral-medium-3-5", "mistral"), ("mistral-small-2506", "mistral"), ("mistral-7b-instruct-v0.5", "mistral"), ("mistral-50-x", "mistral"), ("mistral-small-5b", "mistral"),
-                   ("nvidia/nemotron-3-super-120b-a12b", "nemotron"), ("nemotron-3-nano-4b", "nemotron"), ("nemotron-mini-4b-instruct", "nemotron"), ("nemotron-40-x", "nemotron"), ("nemotron-3-super-4-bit", "nemotron"), ("nemotron-3.5-super-vl", "nemotron")):
+                   ("nvidia/nemotron-3-super-120b-a12b", "nemotron"), ("nemotron-3-nano-4b", "nemotron"), ("nemotron-mini-4b-instruct", "nemotron"), ("nemotron-3-super-4-bit", "nemotron"), ("nemotron-3.5-super-vl", "nemotron"), ("mistral-small-5b-instruct", "mistral"), ("mistral-small-5b", "mistral")):
         assert quorum.model_family(m) == fam, (m, quorum.classify(m))
     ROSTER["flash"] = stub("flash", "mistral", "mistralai/mistral-5-flash")
     for a, b in (("flash", "super"), ("super", "flash")): refuses(UnknownFamilyError, lambda: vet(ROSTER[a], ROSTER[b]), f"{a} verifying {b}")
+
+def a_model_on_another_labs_base_is_refused_with_its_base(root):
+    """Its name shows the lab that published it alone. Up to v0.3 each of these might check the work of its own base."""
+    for base, ids in (("Qwen", ("nvidia/Nemotron-Orchestrator-8B", "nemotron-orchestrator", "nemotron-terminal-32b", "Nemotron-Cascade-8B", "Nemotron-Cascade-8B-Thinking", "nemotron-cascade-14b-thinking", "Nemotron-Research-GooseReason-4B-Instruct", "nvidia/Nemotron-Labs-Agent-Context-Aware-Rerank-4B", "nemotron-labs-audio-visual-flamingo-hf")),
+                      ("Mistral's Ministral 3", ("nvidia/Nemotron-3-Embed-8B-BF16", "nvidia/Nemotron-3.5-Embed-1B-NVFP4", "Nemotron-3.5-Rerank-8B-BF16", "nemotron-3-embed", "nemotron-3-rerank:x")),
+                      ("Google's Gemma 3", ("nvidia/Nemotron-3-Content-Safety", "nvidia/Nemotron-3.5-Content-Safety", "nemotron-content-safety-reasoning-4b")),
+                      ("Google's Gemma 4", ("nemotron-3.5-bolt:e2b", "nemotron-3.5-bolt:e4b", "nvidia/Nemotron-3.5-Bolt-E4B-4GB", "nemotron-3.5-bolt-q4-e2b", "nemotron_3.5_bolt_e4b", "nemotron-3.5-bolt@e2b", "nemotron-3.5-bolt+e4b")),
+                      ("Qwen 2.5", ("moonshotai/Kimi-Dev-72B", "kimi-dev", "kimi_dev:free", "kimi-dev+x", "kimi-dev[1m]", "kimi-dev@x", "kimi-dev.2", "kimi-dev2", "kimi-dev72b", "moonshotai/Kimi-Audio-7B-Instruct", "kimi-audio")),
+                      ("Qwen", ("MiniMaxAI/MiniMax-H3", "minimax-h3:free", "MiniMax-H3-Image", "minimax-h3-image-pe-fp4", "MiniMax-Music3", "Comfy-Org/MiniMax-Music-3", "minimax_music_3[1m]", "minimax-h-3")),
+                      ("Qwen 3.5 (MiMo-V2.6-Distill-Qwen-9B, which Ollama calls mimo-v2.6; Xiaomi's own have another word there, mimo-v2.6-pro)", ("mimo-v2.6", "mimo-v2.6:9b", "MiMo-V2.6:latest", "ollama/mimo-v2.6", "xiaomi/mimo-v2.6", "mimo-v2.6@x", "mimo-v2.6[1m]",
+                                                                               "mimo-v2-6", "MiMo-V2.6-9B-MLX-4bit", "mimo-9b", "mimo_9b", "mimo-v2.5:9b", "mimo-some-coder-9b-gguf", "mimo-v2.6-distill", "mimo-distilled", "mimo-v2.6-pro-distil")),
+                      ("Qwen or Llama (as every R1 whose size is not 671B)", ("deepseek-r1:1.5b", "deepseek-r1:7b", "deepseek-r1:8b", "deepseek-r1:14b", "deepseek-r1:32b", "deepseek-r1:70b", "ollama/deepseek-r1:8b", "DeepSeek-R1-70B", "deepseek/deepseek-r1:8b", "deepseek-r1:32b-fp16", "deepseek-r1-medical-14b-gguf",
+                                                                               "deepseek-r1+8b", "deepseek_r1_8b", "deepseek-r1@8b", "deepseek-r1(8b)", "deepseek-r1-0528-8b", "deepseek-r1:671b-to-8b", "deepseek-r1:16b", "deepseek-r1:61b", "deepseek-r1:672b", "deepseek-r1:1671b", "deepseek-r1:0.671b")),
+                      ("Qwen or Llama (as are all of DeepSeek's distills, and all it has of 1.5, 8, 14, 32 or 70B)", ("deepseek-r1-distill", "deepseek/deepseek-r1-distill", "deepseek-distill-7b", "deepseek-r1-0528-distilled", "deepseek_1.5B_gguf", "deepseek-8b", "deepseek-coder-8b", "deepseek-14b-chat", "deepseek-32b", "deepseek-70b", "deepseek-v3:70b", "deepseek-r10-8b")),
+                      ("Qwen 2 (its encoder)", ("deepseek-ai/DeepSeek-OCR-2", "deepseek-ocr2", "deepseek-ocr-2-8bit", "deepseek/deepseek-ocr-2:free")),
+                      ("Qwen 3 (Ollama's name for an R1 of 8B; for DeepSeek's own write deepseek/deepseek-r1)", ("deepseek-r1", "DeepSeek-R1:latest", "ollama/deepseek-r1", "somehost/deepseek-r1:latest", "xiaomi-x/deepseek-r1", "deepseek-r1:cloud", "deepseek-r1@x", "deepseek-r1[1m]"))):
+        for m in ids: assert quorum.classify(m) == (UNKNOWN, f"built on {base}, so it is two labs' though its name shows one. quorum v0.3 took it for one lab's: see BASES.md") and quorum.also(m) == set(), (m, quorum.classify(m))
+    for m, fam in (("kimi-developer-1", "k3"), ("kimi-audiobook", "k3"), ("kimi-k2.6", "k3"), ("minimax-m3", "minimax"), ("minimax-h30", "minimax"), ("minimax-h3x", "minimax"), ("minimax-music-30", "minimax"), ("minimax-music-2.5", "minimax"), ("minimax-h2", "minimax"), ("mimo-v2.6-pro", "mimo"), ("mimo-v2-6-pro", "mimo"), ("mimo-7b-rl", "mimo"), ("mimo-19b", "mimo"), ("mimo-1.9b", "mimo"), ("mimo-7b-a9b", "mimo"), ("mimo-7b-9bit", "mimo"), ("mimo-7b-9b2", "mimo"), ("mimo-v2.60", "mimo"), ("mimo-v2.5", "mimo"), ("mimo-v206", "mimo"), ("mimo-v2.6.1", "mimo"), ("mimo-v2.6b", "mimo"), ("xiaomi/mimo-v2.6-flash:free", "mimo"), ("XiaomiMiMo/MiMo-V2.6-Pro-RL", "mimo"),
+                   ("deepseek/deepseek-r1", "deepseek"), ("deepseek-ai/DeepSeek-R1", "deepseek"), ("openrouter/deepseek/deepseek-r1", "deepseek"), ("deepseek/deepseek-r1:latest", "deepseek"), ("deepseek/deepseek-r1:free", "deepseek"), ("deepseek-r1-0528", "deepseek"), ("deepseek-r1-zero", "deepseek"), ("deepseek-r1:671b", "deepseek"),
+                   ("deepseek-r1:671b-0528-q4_K_M", "deepseek"), ("deepseek-r1-685b", "deepseek"), ("deepseek-r1:671b-4bit", "deepseek"), ("deepseek-r1:671b-a37bx", "deepseek"), ("deepseek-r1:671b-37b2", "deepseek"), ("deepseek-r10", "deepseek"), ("deepseek-r10-9b", "deepseek"), ("deepseek-r1.5", "deepseek"), ("deepseek-r1t2-chimera", "deepseek"), ("deepseek/deepseek-r1:cloud", "deepseek"),
+                   ("deepseek-coder-1.3b-base", "deepseek"), ("deepseek-coder-6.7b-instruct", "deepseek"), ("deepseek-llm-7b-chat", "deepseek"), ("deepseek-moe-16b", "deepseek"), ("deepseek-coder-33b", "deepseek"), ("deepseek-llm-67b", "deepseek"), ("deepseek-v4-18b", "deepseek"), ("deepseek-v4-0.8b", "deepseek"), ("deepseek-v4-a8b", "deepseek"), ("deepseek-v4-8bit", "deepseek"), ("deepseek-v4-8b2", "deepseek"), ("deepseek-v4-105b", "deepseek"),
+                   ("deepseek-ocr", "deepseek"), ("deepseek-ocr-3", "deepseek"), ("deepseek-ocr-20", "deepseek"), ("deepseek-ocr2x", "deepseek")):
+        assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
+    for m, word in (("deepseek-r1-distill-qwen-32b", "two lineages (deepseek and qwen)"), ("qwen/deepseek-r1:8b", "two lineages (deepseek and qwen)"), ("bytedance/deepseek-r1:8b", "vendor path bytedance is seed"), ("bytedance/kimi-dev-72b", "vendor path bytedance is seed")):
+        f, why = quorum.classify(m); assert f == UNKNOWN and word in why, (m, f, why)                                 # a name that says it, says it first
+    ROSTER["orch"], ROSTER["r1"], ROSTER["dev"] = stub("orch", "nemotron", "nvidia/nemotron-orchestrator-8b"), stub("r1", "deepseek", "ollama/deepseek-r1:14b"), stub("dev", "k3", "moonshotai/kimi-dev-72b")
+    for n in ("orch", "r1", "dev"):                                                                                   # its own base's work, and every other's
+        for other in ("qoder", "agy"): refuses(UnknownFamilyError, lambda: vet(ROSTER[n], ROSTER[other]), f"{n} verifying {other}"); refuses(UnknownFamilyError, lambda: vet(ROSTER[other], ROSTER[n]), f"{other} verifying {n}")
+
+def nvidias_entry_is_a_list(root):
+    """Under one name it publishes its own models and other labs'. Only the lines that its cards say it trained are its own; no other is guessed at."""
+    for m in ("nemotron", "nemotron-3", "nemotron-3-superb", "nemotron-3.5-nano", "nemotron-3.5-ultra", "nemotron-nano-9b", "nemotron-nano-9b-v21", "nemotron-nano-8b-v2", "nemotron-cascade-20b", "nemotron-cascade-3", "nemotron-mini", "nemotron-mini-8b", "nemotron-h-56b", "nemotron-terminal2", "nemotron-cascade-8bis", "nemotron-3-embedded", "nemotron-content-safetynet", "nemotron-3-8b-base-4k", "nemotron-40-x", "nemotron-315-super", "nemotron-5-ultra",
+              "nemotron-70b-instruct", "nvidia/nemotron-super-49b-v1", "nemotron-ultra-253b", "nemotron-nano-8b-v1", "nemotron-nano-4b-v1.1", "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16"):      # five of these are on Llama, by their full names
+        assert quorum.classify(m) == (UNKNOWN, "not in MODEL_FAMILIES"), (m, quorum.classify(m))
+    for m in ("nvidia/nemotron-3-nano-30b-a3b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "nemotron-3-super", "nemotron-3-ultra+x", "nvidia/nemotron-3-ultra-550b-a55b:free", "nemotron-3.5-lightning", "nvidia/nemotron-3.5-super-vl:free", "nemotron-3.5-bolt", "nemotron-3.5-bolt:latest", "nvidia/nemotron-3.5-bolt-74b-a9b", "nemotron-3.5-bolt-release4",
+              "nvidia/nemotron-nano-9b-v2:free", "nvidia/nemotron-nano-12b-v2-vl", "nemotron-cascade-2", "nemotron-cascade-2-30b-a3b", "nemotron-mini-4b"):
+        assert quorum.classify(m) == ("nemotron", "pinned"), (m, quorum.classify(m))
+
+def the_page_of_bases_and_the_code_agree(root):
+    """BASES.md is the evidence and the code the rule: neither has a name that the other lacks. And what the page says of v0.3 is what the refusal says."""
+    page = (pathlib.Path(quorum.__file__).parent / "BASES.md").read_text(); refused, own = page.split("## NVIDIA's own lines"); own = own.split("## How they were found")[0]
+    rows = [(re.findall(r"`([^`]+)`", l.split("|")[1]), l) for l in refused.splitlines() if l.startswith("| `")]; names = [n for ns, _ in rows for n in ns]
+    assert len(rows) >= 36 and len(names) == len(set(names)) and all("26 December 2026" in l or "/blob/" in l for _, l in rows), len(rows)
+    for ns, l in rows:
+        for n in ns: f, why = quorum.classify(n); assert f == UNKNOWN and why.startswith("built on "), (n, why)
+        assert l.rstrip(" |").split("| ")[-1].strip() in {f for _, f in MODEL_FAMILIES}, l                                             # v0.3 took it for one lab's
+    short = re.findall(r"`([^`]+)`", page.split("Uploads shorten them too")[1].split("\n\n")[0]); assert len(short) >= 4 and all(quorum.classify(n)[1].startswith("built on ") for n in short), short
+    tail = lambda n: quorum.norm(n.split("/")[-1])
+    for pat, base, _ in quorum.ON_ANOTHERS_BASE: assert any(re.match(pat, tail(n)) for n in names), f"{pat}: no line on the page"
+    mine = [re.findall(r"`([^`]+)`", l.split("|")[1])[0] for l in own.splitlines() if l.startswith("| `")]
+    assert len(mine) >= 13 and all(quorum.classify(n) == ("nemotron", "pinned") for n in mine), mine
+    for one in ("3-nano", "3-super", "3-ultra", "3.5-super", "3.5-lightning", "3.5-bolt", "nano-9b-v2", "nano-12b-v2", "cascade-2", "mini-4b"): assert any(n.startswith("nemotron-" + one) for n in mine), one
+    assert not re.search(r"[^\x00-\x7f]", re.sub(r"(?m)^\|.*$", "", page).replace("…", "")), "an odd sign in the page's own text"
+
+def ollama_is_a_host_and_no_llama(root):
+    for m, fam in (("ollama/qwen3:8b", "qwen"), ("ollama_chat/deepseek-v3.1", "deepseek"), ("OLLAMA/kimi-k2.6:cloud", "k3"), ("ollama/llama-3.1-8b", "meta"), ("qwen3-8b-ollama", "qwen")):
+        assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
+    for m in ("ollama/qwen3-llama-merge", "qwen3-codellama", "qwen3-xllama", "llama/qwen3-8b", "llamacpp/qwen3-8b"):
+        f, why = quorum.classify(m); assert f == UNKNOWN and "two lineages (qwen and meta)" in why, (m, f, why)
+
+def another_labs_model_as_any_value_makes_the_pin_unknown(root):
+    """Whatever the option is called: --advisor stands here for every one that nobody has thought of."""
+    def of(*more, pin="gpt-5", fam="openai"): return resolve(Harness("o", fam, ["codex", "-m", pin, *more], True, True, "free"))
+    for more in (["--advisor", "kimi-k3"], ["--advisor=kimi-k3"], ["--editor=openrouter/moonshotai/kimi-k3"], ["-o", "model", "kimi-k3"], ["--route", "moonshotai/kimi-k3:free,openai/gpt-5"], ["-d", "temp=0&model=kimi-k3"], ["--config", "a.planner:kimi-k3"], ["--config", "a:b:kimi-k3"],
+                 ["-c", 'migrations={"gpt-5"="kimi-k3"}'], ["-c", 'plan=["gpt-5","kimi-k3"]'], ["-c", "plan=[gpt-5|kimi-k3]"], ["-c", "a=(kimi-k3)"], ["-c", "a='kimi-k3'"], ["-c", "a;kimi-k3"], ["kimi-k3"], ["--planner", "opus"], ["--planner", "Qwen3.8-Max"], ["--planner", "KIMI-K3"], ["--a", "x", "--b", "k3"], ["--b", "swe-2.1"],
+                 ["-akimi-k3"], ["-Akimi-k3"], ["-1kimi-k3"], ["-vakimi-k3"], ["-xvakimi-k3"], ["-wxvakimi-k3"], ["-aopenrouter/moonshotai/kimi-k3"], ["-agpt-5,kimi-k3"], ["-ax:kimi-k3"], ["-a=kimi-k3"], ["-d", "a&kimi-k3"], ["-c", "{kimi-k3}"], ["-c", "[kimi-k3"], ["-c", "[swe-2.1]"], ["-c", "(swe-2.1)"]):
+        r = of(*more); assert r.family == UNKNOWN and "several models" in r.why and "<unparsed" in r.why, (more, r)
+    for more in (["--advisor", "gpt-5.1"], ["--advisor", "some-model"], ["--permission", "auto"], ["--seed", "42"], ["--sampling", "0.7"], ["--key-env", "KIMI_API_KEY"], ["--key-env=KIMI_API_KEY"], ["--dir", "/data/kimi-k3"], ["--dir", "./kimi-k3"], ["--dir=../kimi-k3"], ["--dir", "~/kimi-k3"], ["--notes", "kimi-k3.md"],
+                 ["--notes=runs/kimi-k3-answer.json"], ["--sound", "kimi-k3.mp3"], ["--url", "https://host/v1"], ["-p", "compare with kimi-k3"], ["-p", "kimi-k3\nand"], ["-p", "{prompt}"], ["--kimi-k3"], ["--provider", "deepseek"], ["--reviewer", "codex"], ["", "=", ":", ",,"],
+                 ["-agpt-5.1"], ["-asome-word"], ["-C/data/kimi-k3"], ["-C./kimi-k3"], ["-C../kimi-k3"], ["-C~/kimi-k3"], ["-oqwen3.md"], ["-oqwen3.json"], ["--notes", "kimi-k3.json"], ["-p", "-aqwen3 is no option here"], ["-ab"], ["-a"], ["-"]):
+        r = of(*more); assert r.family == "openai", (more, r)
+    assert of("--advisor", "kimi-k3.5").family == UNKNOWN == of("--advisor", "qwen3.8").family                         # a version is no file's ending
+    for value, pin, fam, got in (("swe-2", "swe-2.1", "k3", "k3"), ("kimi-k3", "swe-2.1", "swe", "k3"), ("swe-2.1", "swe-2", "swe", UNKNOWN), ("swe-2.1", "kimi-k3", "k3", UNKNOWN), ("qwen3.8", "swe-2.1", "k3", UNKNOWN)):      # SWE-2.1's two labs, both ways
+        r = of("--advisor", value, pin=pin, fam=fam); assert r.family == got, (value, pin, r)
+    r = resolve(Harness("o", "openai", ["kimi-k3", "-m", "gpt-5"], True, True, "free")); assert r.family == "openai", r           # the program's own name
+    qwen = lambda *argv: resolve(Harness("o", "qwen", [*argv, "-m", "Qwen3.8-Max"], True, True, "free")).family                    # codex is a program too; codex/gpt-5.3 is none
+    assert qwen("npx", "codex") == qwen("env", "A=1", "codex", "exec") == "qwen" and qwen("x", "--advisor", "codex/gpt-5.3") == UNKNOWN
+    r = resolve(Harness("o", "openai", ["x", "run", "qwen3:8b"], True, True, "free")); assert r.family == UNKNOWN and "several models" not in r.why, r
+    assert quorum.pinned_models(["x", "-m", "gpt-5", "--advisor", "kimi-k3"]) == ["gpt-5", "<unparsed 'kimi-k3'>"] and quorum.pinned_models(["x", "--advisor", "kimi-k3"]) == []
 
 def swe_2_1_counts_with_two_labs(root):
     for m in ("swe-2.1", "swe-2-1", "SWE-2.1", "swe-2-1-max", "swe-2.1-max", "swe-2.1-high", "cognition/swe-2.1", "swe-2-1-20261124", "swe-2.1:free", "swe-2.1+x",
@@ -295,12 +377,12 @@ def a_lab_named_anywhere_is_seen(root):
                    ("qwen3-abab6.5", "qwen and minimax"), ("qwen3-learnlm-2", "qwen and gemini"), ("qwen3-lyria-4", "qwen and gemini"), ("qwen3-titan-text", "qwen and nova"), ("qwen3-ui-tars-7b", "qwen and seed"), ("qwen3-UI.TARS-7b", "qwen and seed"), ("qwen3-wizardlm-8b", "qwen and microsoft"), ("llama-3-bitnet", "meta and microsoft"), ("qwen3-cosmos-7b", "qwen and nemotron"), ("qwen3-bagel-7b", "qwen and seed"), ("qwen3-imagen-4", "qwen and gemini"), ("qwen3-veo-3", "qwen and gemini"), ("qwen3-veo3", "qwen and gemini"), ("qwen3-hy.mt2-7b", "qwen and hunyuan"),
                    ("qwen3-hy-mt2-7b", "qwen and hunyuan"), ("qwen3-uitars-7b", "qwen and seed"), ("qwen3-32bui-tars", "qwen and seed"), ("qwen3-2uitars", "qwen and seed"), ("qwen3-ring-2.6-1t", "qwen and ling"), ("gpt-5-ring", "openai and ling"), ("qwen3-Ming-lite", "qwen and ling"), ("ring/glm-5", "glm and ling"), ("qwen3-2ring", "qwen and ling"),
                    ("qwen3-2o3", "qwen and openai"), ("qwen3-1o3mini", "qwen and openai"), ("qwen3-nemoguard-8b", "qwen and nemotron"),
-                   ("glm-5-qvq", "glm and qwen"), ("llama-3.1-minitron-4b", "meta and nemotron"),
+                   ("glm-5-qvq", "glm and qwen"), ("llama-3.1-minitron-4b", "meta and nemotron"), ("qwen3-cogvlm2-19b", "qwen and glm"), ("qwen3-cogagent-9b", "qwen and glm"), ("nova-whisper-hinglish", "nova and openai"), ("gemma-4-sora", "gemini and openai"), ("gemma-4-sora2-hd", "gemini and openai"),
                    ("kimi-code/swe-2", "swe and k3"), ("kimi-code/qwen3-72b", "qwen and k3"), ("qwen3/gpt-5", "openai and qwen"), ("somehost/My-Qwen/glm-5:free", "glm and qwen"), ("swe-agent/claude-opus-5", "anthropic and swe"), ("openrouter/x.gemini/llama-4", "meta and gemini")):
         f, why = quorum.classify(m); assert f == UNKNOWN and two in why, (m, f, why)
     for m, fam in (("gpt-6-1m", "openai"), ("glm-4-5v", "glm"), ("gemma-4-26b-a4b-it", "gemini"), ("qwen3-4b", "qwen"), ("swe-2-1-32b", "k3"), ("claude-opus-5-6[1m]", "anthropic"), ("glm-5-k32", "glm"), ("glm-5-k30-max", "glm"),
                    ("kimi-code/k3", "k3"), ("kimi-code/swe-2.1", "k3"), ("swe-host/kimi-code/swe-2.1", "k3"), ("somehost/gpt-5", "openai"), ("deepseek-ai/deepseek-v4", "deepseek"), ("google/diffusiongemma-26b", "gemini"), ("k30-host/gpt-5", "openai"),
-                   ("glm-5-turbo1", "glm"), ("nova-pro1", "nova"), ("qwen3-o12", "qwen"), ("qwen3-k21", "qwen"), ("qwen3-turbo3", "qwen"), ("qwen3-o2", "qwen"), ("qwen3-string", "qwen"), ("qwen3-streaming", "qwen"), ("qwen3-rings", "qwen"), ("qwen3-guitars", "qwen"), ("qwen3-rveo", "qwen"), ("qwen3-veoh", "qwen"), ("gpt-5-o3", "openai"), ("mistral-devstral-2", "mistral")):
+                   ("glm-5-turbo1", "glm"), ("nova-pro1", "nova"), ("qwen3-o12", "qwen"), ("qwen3-k21", "qwen"), ("qwen3-turbo3", "qwen"), ("qwen3-o2", "qwen"), ("qwen3-string", "qwen"), ("qwen3-streaming", "qwen"), ("qwen3-rings", "qwen"), ("qwen3-guitars", "qwen"), ("qwen3-rveo", "qwen"), ("qwen3-veoh", "qwen"), ("gemma-4-kurdish-sorani", "gemini"), ("gpt-5-whisper", "openai"), ("glm-5-cogvlm", "glm"), ("gpt-5-o3", "openai"), ("mistral-devstral-2", "mistral")):
         assert quorum.model_family(m) == fam, (m, quorum.classify(m))
 
 def two_pins_that_only_fold_alike_are_two(root):
@@ -312,7 +394,8 @@ def two_pins_that_only_fold_alike_are_two(root):
 
 def swe_2_1_named_elsewhere_names_kimi(root):
     for m in ("swe-2.1/swe-2", "SWE-02_01-max/swe-2:free", "somehost/my-swe-2-1/swe-1.7", "swe-2-from-swe-2.1", "swe-3+swe-2-1-3",
-              "swe.2.1/swe-2", "swe2.1/swe-2", "swe--2.1/swe-2", "SWE 2.1/swe-2", "swe2-1-max/swe-2:free", "swe-2-from-swe.2.1", "swe.02.01/swe-1.7", "swe-2 . 1/swe-2", "swe/2.1/swe-2", "swe-2:1/swe-3", "swe-v2.1/swe-2", "swe-2-from-swe-v2.1", "swe-version-02.1/swe-1.7", "sweV2-1/swe-2", "swe-2-2.1/swe-2", "swe-v2-2.1/swe-2", "swe-1.7-2.1/swe-2", "swe-2-and-2.1/swe-2", "swe-2-2.1", "swe-1.7-to-2.1", "swe-12-2.1/swe-2", "swe-2026-2.1", "swe-1234-2.1", "swe-2-2026-02.01", "swe-2-2026-2-01", "swe-2-2026-02-1", "swe-2026-02-010-2.1", "swe-2-226-02-01"):
+              "swe.2.1/swe-2", "swe2.1/swe-2", "swe--2.1/swe-2", "SWE 2.1/swe-2", "swe2-1-max/swe-2:free", "swe-2-from-swe.2.1", "swe.02.01/swe-1.7", "swe-2 . 1/swe-2", "swe/2.1/swe-2", "swe-2:1/swe-3", "swe-v2.1/swe-2", "swe-2-from-swe-v2.1", "swe-version-02.1/swe-1.7", "sweV2-1/swe-2", "swe-2-2.1/swe-2", "swe-v2-2.1/swe-2", "swe-1.7-2.1/swe-2", "swe-2-and-2.1/swe-2", "swe-2-2.1", "swe-1.7-to-2.1", "swe-12-2.1/swe-2", "swe-2026-2.1", "swe-1234-2.1", "swe-2-2026-02.01", "swe-2-2026-2-01", "swe-2-2026-02-1", "swe-2026-02-010-2.1", "swe-2-226-02-01",
+              "swe-2+1/swe-2", "swe-2 1/swe-2", "swe-2@1/swe-2", "swe-2(1)/swe-2", "swe-2~1/swe-2", "swe-2[1]/swe-2", "swe-1-2-1", "swe-1_2_1", "swe-1-02-01-max"):      # the last three are 1.2.1 or 2.1, and nobody can say which
         f, why = quorum.classify(m); assert f == UNKNOWN and "two lineages (swe and k3)" in why, (m, f, why)
     for m, fam in (("swe-2.1/swe-2.1-max", "k3"), ("swe-2.12/swe-2", "swe"), ("swe-2/swe-2.12", "swe"), ("swe2.1/swe-2.1", "k3"), ("swe2.12/swe-2", "swe"), ("swe21/swe-2", "swe"), ("swe2/swe-1.7", "swe"), ("swe-12.1/swe-2", "swe"), ("swe-v12.1/swe-2", "swe"), ("swe-v2.12/swe-2", "swe"), ("swe-1.7-2.12", "swe"), ("swe-1.7-12.1", "swe"), ("swe-2-128k", "swe"), ("swe-3-2027-02-01", "swe"), ("swe-2-2026-02-01-max", "swe"), ("swe-2026-02-01", "swe"), ("swe-2026.02.1", "swe"), ("swe-3-max-2027.02.01", "swe")):
         assert quorum.classify(m) == (fam, "pinned"), (m, quorum.classify(m))
@@ -327,6 +410,7 @@ def an_id_holds_no_sign_that_no_id_has(root):
     odd = [c for c in map(chr, range(128)) if not c.isalnum() and c not in " \t\n\r\f\v_./:+@~[]()-"]; assert len(odd) == 48, len(odd)
     for m, c in [(f"gpt-5{c}", c) for c in odd] + [(f"{c}gpt-5", c) for c in odd] + [(f"some{c}host/gpt-5", c) for c in odd] + [(f"gpt-5-q{c}wen", c) for c in odd] + [("qwen3-{prompt}", "{"), ("qwen3-8b/{prompt}", "{"), ("swe-2.1\x1b", "\x1b"), ("auto\0", "\0"), ("gpt-5-%71wen", "%"), ("swe-2.1,qwen", ","), ("swe-2.1?", "?"), ("gpt-5-\\u0071wen", "\\"), ("qwen3-$SIZE", "$")]:
         f, why = quorum.classify(m); assert f == UNKNOWN and why.startswith(f"{c!r} is no sign that a model's id has") and quorum.also(m) == set(), (m, f, why)
+    for thing in (None, 5, 5.1, True, b"gpt-5", ["gpt-5"], ("gpt-5",), {"model": "gpt-5"}, {"gpt-5"}, [], {}): assert quorum.model_family(thing) == UNKNOWN and quorum.also(thing) == set() and quorum.unresolvable(thing), thing
     r = resolve(Harness("x", "qwen", ["x", "--model", "qwen3-{prompt}", "{prompt}"], True, True, "free")); assert r.family == UNKNOWN and "'{' is no sign" in r.why, r
     for m, fam in ((" gpt-5\t", "openai"), ("gpt-5\r\n", "openai"), ("claude-opus-5-6[1m]", "anthropic"), ("~google/gemini-4-neon", "gemini"), ("Kimi K3 (preview)", "k3"), ("gpt-5+x@2026", "openai"), ("gpt_5_x:free", "openai"), ("some@host/gpt-5.1", "openai")):
         assert quorum.model_family(m) == fam, (m, quorum.classify(m))
@@ -353,8 +437,9 @@ def a_firm_is_known_by_its_letters_and_digits(root):
         for path in (sign + "stealth", "Stealth" + sign, f"openrouter/{sign}stealth{sign}", f"stealth{sign}/openai"):
             f, why = quorum.classify(path + "/gpt-5"); assert f == UNKNOWN and "undisclosed" in why, (path, f, why)
     for firm, fam, model in (("z.ai", "glm", "glm-5.3"), ("z..ai", "glm", "glm-5.3"), ("Z AI", "glm", "glm-5.3"), ("z_ai", "glm", "glm-5.3"), ("zai.org", "glm", "glm-5.3"), ("ZhipuAI", "glm", "glm-5.3"), ("zhipu.ai", "glm", "glm-5.3"),
-                             ("x.ai", "grok", "grok-4.7"), ("xai", "grok", "grok-4.7"), ("xai_org", "grok", "grok-4.7"), ("moonshot.ai", "k3", "kimi-k3"), ("moonshot-ai", "k3", "kimi-k3"), ("zhipu", "glm", "glm-5.3"), ("facebook", "meta", "llama-4"), ("Meta AI", "meta", "llama-4"), ("DeepMind", "gemini", "gemma-4"), ("inceptionlabs", "inception", "mercury-3"), ("cognition.ai", "swe", "swe-2"), ("cognition-ai", "swe", "swe-1.7")):
-        f, why = quorum.classify(f"{firm}/qwen3-8b"); assert f == UNKNOWN and f"is {fam}; the model line is qwen" in why, (firm, f, why)
+                             ("x.ai", "grok", "grok-4.7"), ("xai", "grok", "grok-4.7"), ("xai_org", "grok", "grok-4.7"), ("moonshot.ai", "k3", "kimi-k3"), ("moonshot-ai", "k3", "kimi-k3"), ("zhipu", "glm", "glm-5.3"), ("facebook", "meta", "llama-4"), ("Meta AI", "meta", "llama-4"), ("DeepMind", "gemini", "gemma-4"), ("inceptionlabs", "inception", "mercury-3"), ("google-deepmind", "gemini", "gemma-4"), ("poolsideai", "laguna", "laguna-m.1"), ("Alibaba-NLP", "qwen", "qwen3-8b"), ("cognition.ai", "swe", "swe-2"), ("cognition-ai", "swe", "swe-1.7")):
+        foil, own = ("glm-5.3", "glm") if fam == "qwen" else ("qwen3-8b", "qwen")
+        f, why = quorum.classify(f"{firm}/{foil}"); assert f == UNKNOWN and f"is {fam}; the model line is {own}" in why, (firm, f, why)
         assert quorum.classify(f"{firm}/{model}") == (fam, "pinned"), (firm, quorum.classify(f"{firm}/{model}"))
     for m, fam in (("google2/claude-opus-5-6", "anthropic"), ("cognitive/qwen3-8b", "qwen"), ("not-stealth/gpt-5", "openai"), (" cognition /swe-2.1", "k3"),
                    ("~moonshotai/swe-2.1", "k3"), ("cognition-ai/swe-2.1", "k3"), ("a/b/c/cognition/swe-2.1", "k3"), ("x/moonshotai/y/swe-2.1", "k3")):
@@ -404,10 +489,11 @@ def swe_2_1_checks_neither_of_its_labs(root):
     del o.jobs["w"]["also"]; assert "'stuba'" in o.summary()             # a job recorded before v0.4 has no such entry
     o.dispatch("v5", "x", "b", verifies="w", min_bytes=1)                 # and is checked as it was
     del o.jobs["s"]["also"]; refuses(RecordMismatchError, lambda: o.dispatch("v3", "x", "a", verifies="s"), "SWE-2.1's job without its second lab")
-    for wrong in ([], ["k3"], ["swe", "qwen"], None): refuses(RecordMismatchError, lambda: o.dispatch("v3", "x", "a", verifies="s") if o.jobs["s"].update(also=wrong) is None else 0, f"a record whose second lab is {wrong}")
+    for wrong in ([], ["k3"], ["swe", "qwen"], [["swe"]], [{"swe": 1}], "swe", {"swe": 1, "x": 2}, [None], None): refuses(RecordMismatchError, lambda: o.dispatch("v3", "x", "a", verifies="s") if o.jobs["s"].update(also=wrong) is None else 0, f"a record whose second lab is {wrong}")
     assert "'k3'" in o.summary()                                         # and one of None is summed up as none
     try: o.dispatch("v3", "x", "a", verifies="s")
     except RecordMismatchError as e: assert "also=None" in str(e) and "now resolves to 'k3 and swe'" in str(e), e
+    o.jobs["s"]["also"] = [" SWE"]; o.dispatch("v7", "x", "a", verifies="s", min_bytes=1)                # the same lab, written otherwise
     o.jobs["s"]["also"] = ["swe"]; o.jobs["s"]["family"] = "swe"; refuses(RecordMismatchError, lambda: o.dispatch("v3", "x", "a", verifies="s"), "SWE-2.1's job as v0.3 recorded it")
 
 def swe_2_1_is_of_an_overseers_lab_twice(root):
@@ -699,6 +785,11 @@ TESTS = [
     ("unresolvable ids say why",                    unresolvable_ids_say_why),
     ("one lab is one family",                       lab_rule_merges),
     ("joint and derived ids are unknown",           derived_and_joint_ids_are_unknown),
+    ("a model on another lab's base is refused",    a_model_on_another_labs_base_is_refused_with_its_base),
+    ("NVIDIA's entry is a list",                    nvidias_entry_is_a_list),
+    ("BASES.md and the code agree",                 the_page_of_bases_and_the_code_agree),
+    ("Ollama is a host and no Llama",               ollama_is_a_host_and_no_llama),
+    ("another lab's model as any argument's value", another_labs_model_as_any_value_makes_the_pin_unknown),
     ("SWE-2.1 counts with two labs",                swe_2_1_counts_with_two_labs),
     ("a lab named anywhere is seen",               a_lab_named_anywhere_is_seen),
     ("every line of the table is a name too",       every_line_of_the_table_is_a_name_too),

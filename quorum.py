@@ -152,7 +152,9 @@ MODEL_FAMILIES: list[tuple[str, str]] = [
     ("gpt-oss-", "openai"), ("gpt-\\d[\\d.]*(?=[-:_+]|$)", "openai"), ("codex$", "openai"),
     ("grok-\\d[\\d.]*(?=[-:_+]|$)", "grok"),
     ("llama-", "meta"), ("muse-", "meta"),                   # Meta
-    ("nemotron-", "nemotron"),                               # NVIDIA
+    # NVIDIA, a list and no prefix: the lines that its own cards say it trained. Many others of the name are built on
+    # Qwen, Mistral or Gemma: see ON_ANOTHERS_BASE. BASES.md has the line of each card.
+    ("nemotron-(3-(nano|super|ultra)|3\\.5-(super|lightning|bolt)|nano-(9|12)b-v2|cascade-2|mini-4b)(?=[-:+]|$)", "nemotron"),
     ("mistral-", "mistral"),
     ("mercury-", "inception"),
     ("seed-", "seed"), ("doubao-", "seed"),                  # ByteDance Seed
@@ -178,6 +180,31 @@ UNRESOLVABLE_VENDORS = {
     "stealth": "a stealth model's lab is undisclosed by definition",
 }
 
+# THE RULE: a model built on another lab's model belongs to both labs, whatever its name shows. These are the ones whose
+# id shows only the lab that published them, so quorum refuses them by name. They were found on 2026-12-26 by the base
+# that a card names, over all models that the labs of this table publish on Hugging Face, and over the library of Ollama,
+# whose short names leave the base out. BASES.md has the line that says so, copied, and where and when it was read.
+# (id, the base, the lab whose name in the path makes it that lab's own model after all, if there is one)
+ON_ANOTHERS_BASE: list[tuple[str, str, str | None]] = [
+    ("nemotron-(orchestrator|terminal|cascade-(8|14)b|research-goosereason|labs-(agent-context-aware-rerank|audio-visual-flamingo))(?![a-z\\d])", "Qwen", None),
+    ("nemotron-3(\\.5)?-(embed|rerank)(?![a-z\\d])", "Mistral's Ministral 3", None),
+    ("nemotron-(3(\\.5)?-)?content-safety(?![a-z\\d])", "Google's Gemma 3", None),
+    ("nemotron-3\\.5-bolt.*(?<![a-z\\d])e\\d", "Google's Gemma 4", None),                    # the small ones; Bolt itself is NVIDIA's
+    ("kimi-(dev|audio)(?![a-z])", "Qwen 2.5", None),
+    ("minimax-(h|music)-?3(?![a-z\\d])", "Qwen", None),
+    ("mimo-(v2[-.]6(?![-.a-z\\d])|.*(distil|(?<![a-z\\d.])9b(?![a-z\\d])))", "Qwen 3.5 (MiMo-V2.6-Distill-Qwen-9B, which Ollama calls mimo-v2.6; Xiaomi's own have another word there, mimo-v2.6-pro)", None),
+    ("deepseek-r1(?![a-z\\d]).*(?<![\\d.])(?!6(71|85)b)\\d+(\\.\\d+)?b(?![a-z\\d])", "Qwen or Llama (as every R1 whose size is not 671B)", None),
+    ("deepseek-.*(distil|(?<![a-z\\d.])(1\\.5|8|14|32|70)b(?![a-z\\d]))", "Qwen or Llama (as are all of DeepSeek's distills, and all it has of 1.5, 8, 14, 32 or 70B)", None),
+    ("deepseek-ocr-?2(?![a-z\\d])", "Qwen 2 (its encoder)", None),
+    ("deepseek-r1(?![-.a-z\\d]|:6(71|85)b)", "Qwen 3 (Ollama's name for an R1 of 8B; for DeepSeek's own write deepseek/deepseek-r1)", "deepseek"),
+]
+
+
+def _on_anothers_base(tail: str, labs: set[str]) -> str | None:
+    return next((f"built on {base}, so it is two labs' though its name shows one. quorum v0.3 took it for one lab's: see BASES.md"
+                 for pat, base, lab in ON_ANOTHERS_BASE if re.match(pat, tail) and lab not in labs), None)
+
+
 # Name tokens that identify a lab's model line wherever they appear in an id. If any
 # token names a lab other than the leading one, the id carries two lineages. Lines that
 # the table above does not resolve are here too: an o3 lane is refused, and so is a Qwen
@@ -186,14 +213,14 @@ LINEAGE_TOKENS = {
     "qwen": "qwen", "qwq": "qwen", "qvq": "qwen", "kimi": "k3", "k3": "k3", "glm": "glm", "deepseek": "deepseek",
     "minimax": "minimax", "gemini": "gemini", "gemma": "gemini", "diffusiongemma": "gemini",
     "claude": "anthropic", "opus": "anthropic", "sonnet": "anthropic", "haiku": "anthropic",
-    "fable": "anthropic", "gpt": "openai", "codex": "openai", "grok": "grok", "llama": "meta",
+    "fable": "anthropic", "gpt": "openai", "codex": "openai", "grok": "grok", "(?<!o)llama": "meta",       # Ollama, a host, is no Llama
     r"(?<![a-z])o[134](?!\d)": "openai",                    # o1, o3-mini, o4mini; turbo1 is no o1
     "muse": "meta", "minitron": "nemotron", "mistral": "mistral", "mixtral": "mistral",
     "nemo": "nemotron",                                      # Nemotron; and Mistral NeMo, which Mistral trained with NVIDIA
-    r"mistral[^0-9]*0*5(?![\db])": "nemotron",               # Mistral 5, "jointly pretrained with NVIDIA" (docs.mistral.ai)
-    r"nemotron[^0-9]*0*4(?![\db])": "mistral",               # Nemotron 4: NVIDIA announced it on a base developed with Mistral
+    r"mistral[^0-9]*0*5(?!\d|b(?![a-z]))": "nemotron",       # Mistral 5, "jointly pretrained with NVIDIA" (docs.mistral.ai); 5b is a size
     "ministral": "mistral", "devstral": "mistral", "codestral": "mistral", "magistral": "mistral", "pixtral": "mistral", "voxtral": "mistral",
     "mathstral": "mistral", "k2": "k3", "moonlight": "k3", "tongyi": "qwen", "codegeex": "glm", "abab": "minimax", "learnlm": "gemini",
+    "cogvlm": "glm", "cogagent": "glm", "whisper": "openai", "sora(?![a-z])": "openai",      # Sorani is a language
     "lyria": "gemini", "titan": "nova", r"ui[-.]tars|(?<![a-z])uitars": "seed", r"hy[-.]mt": "hunyuan",     # no guitars
     "mercury": "inception", "seed": "seed", "doubao": "seed", "nova": "nova", "solar": "solar",
     "wizardlm": "microsoft", "bitnet": "microsoft", "cosmos": "nemotron", "bagel": "seed", "imagen": "gemini", r"(?<![a-z])veo(?![a-z])": "gemini",
@@ -216,6 +243,7 @@ VENDOR_FAMILIES = {
     "microsoft": "microsoft", "cognition": "swe", "cognition-ai": "swe",
     "xai-org": "grok", "moonshot": "k3", "zhipuai": "glm", "zhipu": "glm",      # from here, other names of firms above
     "facebook": "meta", "meta-ai": "meta", "deepmind": "gemini", "inceptionlabs": "inception",
+    "google-deepmind": "gemini", "poolsideai": "laguna", "alibaba-nlp": "qwen",
 }
 
 
@@ -227,26 +255,40 @@ def norm(family: str) -> str:
 
 # Spellings a CLI might read as a model that this parser does not take apart: "-mKimi-K3", "-M",
 # "--model Kimi-K3" as one element, "--MODEL"; "--mod", which Python's argparse takes for --model;
-# "-vm", "-vm=X"; another flag for a model, --fallback-model or --weak_model; a setting, Codex's -c model=X or
-# OPENAI_MODEL=X or model_id: X; a body, {"model": X} or {'modelName': X}. -m=X and --model=X ARE parsed, before this
-# check. Rather than guess which spelling the CLI honours, an unparsed one makes the pin ambiguous. --mode, --md
-# and -stream name none.
-UNPARSED_PIN = re.compile(r'(?is)-m|--model|--m(od?)?([=\s]|$)|--?[\w-]+[-_]model\b|-[a-z0-9]{1,3}m([=\s]|$)|[\w.={-]*model([-_.]?(id|name))?\s*[=:]|'
-                          r'''\s*[\w.=-]*\{.*models?([-_]?(id|name))?["']\s*:''')
+# "-vm", "-vm=X"; another flag for a model, --fallback-model, --weak_model_id or --backup-models; a setting, Codex's
+# -c model=X or OPENAI_MODEL=X or "model_id": X; a body, {"model": X} or a={ model = X }. -m=X and --model=X ARE parsed,
+# before this check. Rather than guess which spelling the CLI honours, an unparsed one makes the pin ambiguous. --mode,
+# --md, --no-models-cache and -stream name none.
+UNPARSED_PIN = re.compile(r'(?is)-m|--model|--m(od?)?([=\s]|$)|--?[\w-]+[-_](model(?![a-z0-9])|models([=\s]|$))|-[a-z0-9]{1,3}m([=\s]|$)|'
+                          r'''[\w.="'-]*model([-_.]?(id|name))?["']?\s*[=:]|[\w.="'-]*\{(.*[{,])?\s*["']?[\w.-]*models?([-_.]?(id|name))?["']?\s*[=:]''')
+
+
+def _values(arg: str) -> list[str]:
+    """What stands in one argument as a value of its own: kimi-k3 in --advisor=kimi-k3, in a:kimi-k3, in ["x","kimi-k3"], and
+    in -akimi-k3 behind an option of one letter, or behind up to three others and it. No file, folder or variable, nor codex,
+    a program too. And nothing in a text, which has a space in it and may speak of any model."""
+    run_on = [arg[k:] for k in (2, 3, 4, 5) if re.fullmatch(r"-[A-Za-z\d]+", arg[:k])]
+    parts = [] if re.search(r"\s", arg) else [p for a in run_on or [arg] for p in re.split(r"[=,&|;{}\[\]()\"']+", a)]
+    parts += [p for part in parts for p in part.split(":")[1:]]
+    return [p for p in parts if not re.match(r"[./]|~/|[A-Z\d]+_[A-Z\d_]+$|codex$", p) and not re.search(r"\.[A-Za-z][A-Za-z\d]{1,4}$", p)]
 
 
 def pinned_models(argv) -> list[str]:
     """Every model named by -m/--model (or --model=) in argv. An unparsed spelling
-    counts as a second, unknowable pin, so resolve() refuses the lane."""
-    out, it = [], iter(argv)
+    counts as a second, unknowable pin, so resolve() refuses the lane; and beside a pin so does another
+    lab's model as the value of any other argument, whatever its option is called (--advisor kimi-k3)."""
+    out, others, it = [], [], iter(argv)
     for a in it:
         if a in MODEL_FLAGS:
             out.append(next(it, ""))
         elif a.startswith(("--model=", "-m=")):
             out.append(a.split("=", 1)[1])
-        elif UNPARSED_PIN.match(a) or re.match(r"(?i)-[a-z0-9]{1,3}m\S", a) and _named(" ".join((a, a[3:], a[4:], a[5:]))):      # -vmKimi-K3, -pmo4; -prompt names none
+        elif UNPARSED_PIN.match(a.strip()) or re.match(r"(?i)-[a-z0-9]{1,3}m\S", a) and _named(" ".join([a, *(a[k:] for k in (3, 4, 5) if a[k - 1:k] in ("m", "M"))])):      # -vmKimi-K3, -pmo4; -prompt and -timing name none
             out.append(f"<unparsed {a!r}>")
-    return out
+        else:
+            others.append(a)
+    own = {UNKNOWN, ROUTED}.union(*({model_family(p)} | also(p) for p in out))
+    return out + [f"<unparsed {v!r}>" for a in (others[1:] if out else []) for v in _values(a) if ({model_family(v)} | also(v)) - own]
 
 
 def _split(model: str) -> tuple[list[str], str]:
@@ -291,15 +333,17 @@ def classify(model: str) -> tuple[str, str]:
         if re.match(pat, tail):
             return UNKNOWN, why
     fam = next((f for pat, f in MODEL_FAMILIES if re.match(pat, tail)), UNKNOWN)
+    labs = {f for v, f in VENDOR_FAMILIES.items() if _firm(v) in firms}
     if fam == UNKNOWN:
-        return UNKNOWN, "not in MODEL_FAMILIES"
+        return UNKNOWN, _on_anothers_base(tail, labs) or "not in MODEL_FAMILIES"
     own = {fam} | _second(tail)
     others = sorted(_named(model) - own)
     if others:
         return UNKNOWN, f"names two lineages ({fam} and {', '.join(others)}): a joint or derived model"
-    vf = sorted({f for v, f in VENDOR_FAMILIES.items() if _firm(v) in firms and f not in own})
-    if vf:
-        return UNKNOWN, f"vendor path {'/'.join(vendors)} is {', '.join(vf)}; the model line is {fam}"
+    if labs - own:
+        return UNKNOWN, f"vendor path {'/'.join(vendors)} is {', '.join(sorted(labs - own))}; the model line is {fam}"
+    if why := _on_anothers_base(tail, labs):
+        return UNKNOWN, why
     return fam, "pinned"
 
 
@@ -678,7 +722,7 @@ class Op:
                     f"job {verifies!r} names harness {target.get('harness')!r}, which is not in "
                     f"the roster; what produced it cannot be established.")
             tres = resolve(th)
-            if norm(target.get("family", "")) != tres.family or set(target.get("also") or ()) != tres.also or \
+            if norm(target.get("family", "")) != tres.family or {norm(x) for x in target.get("also") or ()} != tres.also or \
                     tuple(target.get("argv") or ()) != th.argv:
                 raise RecordMismatchError(
                     f"job {verifies!r} records family={target.get('family')!r}, also={target.get('also')!r} but its "
